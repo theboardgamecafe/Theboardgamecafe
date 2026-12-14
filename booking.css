@@ -399,3 +399,54 @@
   .planner-estimate strong { font-size: 14px; }
   .booking-planner .btn { font-size: 15px; }
 }
+
+/* Booking form on phones: the original .booking-planner .form-grid two-column
+   selector outranked .form-grid's mobile rule. This allowed native date/select
+   controls to collide, especially in iOS Safari. Keep the visit and contact
+   form fields full-width until there is genuinely room for two columns. */
+@media (max-width: 700px) {
+  .booking-planner .form-grid,
+  .booking-planner .form-grid.booking-visit-grid,
+  .booking-planner .form-grid.booking-contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .booking-planner .form-grid > .field,
+  .booking-planner .booking-visit-grid > .field,
+  .booking-planner .booking-contact-grid > .field {
+    grid-column: 1 / -1;
+    min-width: 0;
+    min-inline-size: 0;
+  }
+
+  .booking-planner .field input,
+  .booking-planner .field select,
+  .booking-planner .field textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    font-size: 16px;
+  }
+
+  .booking-planner .field input,
+  .booking-planner .field select {
+    min-height: 48px;
+  }
+
+  .booking-planner #booking-date {
+    max-inline-size: 100%;
+    color-scheme: light;
+  }
+}
+
+.booking-field-hint {
+  margin: 1px 0 0;
+  color: #756c62;
+  font: 400 12px/1.5 var(--cafe-sans);
+}
