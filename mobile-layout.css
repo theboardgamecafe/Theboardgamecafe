@@ -102,3 +102,38 @@
   .cafe-site-header .mobile-toggle { display: none; }
   .cafe-site-header .navlinks { display: flex; position: static; width: 100%; }
 }
+
+/* Customer-first mobile polish: fewer competing links, clear thumb targets and compact booking flow. */
+.small-print-terms { margin: 12px 0 0; color: #70675e; font: 400 12px/1.65 var(--cafe-sans); }
+.small-print-terms a { text-decoration: underline; text-underline-offset: 3px; }
+.cafe-terms { max-width: 850px; }
+.cafe-terms h1 { margin: 0 0 14px; font: 500 clamp(38px, 6vw, 60px)/1.08 var(--cafe-serif); }
+.cafe-terms .terms-lead { max-width: 680px; color: #655d54; font-size: 16px; line-height: 1.65; }
+.cafe-terms .terms-section { margin-top: 22px; padding: clamp(20px, 4vw, 32px); border: 1px solid #e3dbcf; border-radius: 14px; background: #fffdf9; }
+.cafe-terms .terms-section h2 { font: 500 clamp(24px, 4vw, 30px)/1.2 var(--cafe-serif); margin: 0 0 10px; }
+.cafe-terms .terms-section p { margin: 8px 0 0; color: #504951; line-height: 1.7; }
+@media (max-width: 600px) {
+  .hero-premium-content { padding-top: 26px; padding-bottom: 30px; }
+  .hero-premium h1 { font-size: clamp(37px, 9.7vw, 48px); line-height: 1.04; text-wrap: balance; }
+  .hero-premium .actions { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr); gap: 8px; max-width: none; margin-top: 18px; }
+  .hero-premium .actions .btn { width: 100%; min-height: 50px; padding: 10px 8px; font-size: 12.5px; line-height: 1.3; letter-spacing: 0; }
+  .hero-premium .actions + p { margin-top: 14px; }
+  .hero-premium .visit-shortcuts { display: none; }
+  .hero-proof { gap: 6px 12px; font-size: 12px; line-height: 1.5; }
+  .booking-calendar-day { min-height: 44px; }
+  .booking-section .booking-grid { gap: 16px; }
+  .booking-copy .booking-rates { margin: 12px 0 8px; }
+  .booking-copy .booking-small-note { margin-top: 4px; }
+  .trust-item strong { font-size: 18px; }
+  .trust-item span { line-height: 1.4; }
+  .cafe-terms h1 { font-size: 36px; }
+  .cafe-terms .terms-section { padding: 18px; }
+}
+@media (max-width: 360px) {
+  .hero-premium .actions { grid-template-columns: 1fr; }
+  .hero-premium h1 { font-size: 36px; }
+  .trust-strip { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .trust-item { padding: 12px 10px; }
+  .trust-item strong { font-size: 16px; }
+  .booking-calendar { padding: 8px; }
+}
