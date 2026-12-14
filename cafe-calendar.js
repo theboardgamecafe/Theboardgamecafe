@@ -28,8 +28,13 @@ window.setupCafeCalendar=function({calendar,dateInput,isDateAvailable}){
   const previousMonth=calendar.querySelector('[data-calendar-month="-1"]');
   const status=calendar.querySelector("#booking-calendar-status");
   const nextMonth=calendar.querySelector('[data-calendar-month="1"]');
-  let month=new Date((dateInput.value>=dateInput.min?dateInput.value:dateInput.min)+"T00:00:00");
-  month.setDate(1);
+  function boundedDate(value){
+    let date=value||dateInput.min||key(ukNow());
+    if(dateInput.min&&date<dateInput.min) date=dateInput.min;
+    if(dateInput.max&&date>dateInput.max) date=dateInput.max;
+    return date;
+  }
+  let month=new Date(boundedDate(dateInput.value).slice(0,7)+"-01T00:00:00");
 
   function canRequest(date,now=ukNow()){
     const value=key(date);
@@ -37,6 +42,11 @@ window.setupCafeCalendar=function({calendar,dateInput,isDateAvailable}){
   }
 
   function renderCalendar(focusDate){
+    // The booking API can update the window after the initial calendar has rendered.
+    const visibleMonth=key(month).slice(0,7);
+    const minMonth=dateInput.min?.slice(0,7),maxMonth=dateInput.max?.slice(0,7);
+    if(minMonth&&visibleMonth<minMonth) month=new Date(minMonth+"-01T00:00:00");
+    if(maxMonth&&key(month).slice(0,7)>maxMonth) month=new Date(maxMonth+"-01T00:00:00");
     const now=ukNow();
     const year=month.getFullYear();
     const monthIndex=month.getMonth();
@@ -135,11 +145,12 @@ window.setupCafeCalendar=function({calendar,dateInput,isDateAvailable}){
 
   dateInput.addEventListener("change",()=>{
     if(dateInput.value){
-      const value=dateInput.value>=dateInput.min?dateInput.value:dateInput.min;
+      const value=boundedDate(dateInput.value);
       month=new Date(value.slice(0,7)+"-01T00:00:00");
     }
     renderCalendar();
   });
   renderCalendar();
   calendar.hidden=false;
+  return {refresh:()=>renderCalendar()};
 };

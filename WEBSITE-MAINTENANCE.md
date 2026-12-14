@@ -6,7 +6,7 @@ Canonical site: https://theboardgamecafe.co.uk/ · GitHub Pages publishes main.
 
 The homepage keeps the café's earlier photo hero, Playfair Display / Montserrat fonts, rounded buttons and venue sections. The calendar and two-step table planner stay embedded on the home page and on `booking.html`. `mobile-layout.css` and `mobile-layout.js` maintain compact navigation and phone spacing while `booking.css` and `booking.js` own the booking flow. Keep the planner markup in both entry points in sync.
 
-The planner collects visit details, shows the per-table estimate and then reveals contact details after Review your plan. Edit visit details preserves the entered values. A booking request still needs the café to confirm availability. Validate both entry points after booking changes.
+The planner collects visit details, shows the per-table estimate and then reveals contact details after Review your plan. Edit visit details preserves the entered values. Live mode confirms through the app API; only the offline fallback booking request needs the café to confirm availability. Validate both entry points after booking changes.
 
 ## Motion
 
@@ -35,7 +35,7 @@ To switch it all off, remove the `motion.css` link, the `<noscript>` link beside
 
 ## Website and app together
 
-Keep `cafe-ui.css` and `cafe-calendar.js` byte-identical with their copies in `web/` in `theboardgamecafe/the-board-game-cafe-preview`. These files own the shared colours, mobile Home / Book / Join / Menu bar, review cards and calendar. Each booking flow supplies its own date limits and availability predicate; selecting a date updates its original date input. The app still checks station availability on the server, and the public website still sends a booking request.
+Keep `cafe-ui.css` and `cafe-calendar.js` byte-identical with their copies in `web/` in `theboardgamecafe/the-board-game-cafe-preview`. These files own the shared colours, mobile Home / Book / Join / Menu bar, review cards and calendar. Each booking flow supplies its date limits and availability predicate; selecting a date updates its original date input. `setupCafeCalendar` returns a `refresh()` method so an asynchronously received booking window can update the visible calendar. Both live booking flows check station availability on the server; the website retains a separate request fallback.
 
 Mobile navigation uses the original brand header with an expandable vertical menu below 1100px and four bottom shortcuts below 900px. Keep the four bottom links and their active states consistent across the website and app. Verify the menu with a keyboard, phone widths, safe areas and the footer when editing shared navigation.
 
@@ -44,9 +44,10 @@ The home page includes the previously published 4.9/5 Google rating and two revi
 ## Keep information consistent
 
 - Hours appear in booking.html, contact.html, index.html, FAQ/structured data and booking.js (UK service-day schedule). Update all together only after owner confirmation.
-- Gaming prices appear on several pages and schema. Current published price is £8 per hour per table, with drinks and food ordered separately. The owner removed the £15 first-hour offer with four drinks on 12 November 2026; do not reintroduce it.
+- Seating prices appear on several pages and schema. The owner confirmed on 14 December 2026 that £8 per hour per table applies to all seated visits, including dessert/drink-only visits; food and drinks are separate and takeaway is available. The owner removed the £15 first-hour offer with four drinks on 12 November 2026; do not reintroduce it.
 - Menu.html contains in-café highlights. Uber Eats prices and stock are a different source; never copy delivery prices into the café menu automatically.
-- Parking/access: free on-site parking, step-free street-level entry, accessible parking, no accessible toilet. Private hire: £100/hour exclusive whole venue, three-hour minimum (£300), food/refreshments separate, £50 outside-food fee, no café VAT added. This existing owner-approved rate was recovered from the 30 October visibility/action-plan record. Maximum capacity is 80 guests, the figure in the venue's fire risk assessment (owner-confirmed 12 November 2026); it replaces the earlier 60. The agreed quote confirms catering and access.
+- Parking/access: free on-site parking, step-free street-level entry, accessible parking, no accessible toilet. Private hire: £100/hour exclusive whole venue, three-hour minimum (£300), food/refreshments separate, £50 outside-food fee, no café VAT added. This existing owner-approved rate was recovered from the 30 October visibility/action-plan record. The owner's current maximum venue capacity is 75 guests, confirmed on 14 December 2026; this supersedes earlier capacity figures and does not itself certify a fire assessment. The agreed quote confirms catering and access.
+- The owner confirmed on 14 December 2026 that the £50/hour in-café birthday/group offer uses the existing venue setup, games and seating as they are, with food and drinks separate. Do not imply exclusive use, bespoke decoration or catering is included. Off-site games hire is a separate offer.
 - Movie requests require verified screening permissions and setup. Publish dated events only when confirmed.
 
 ## Open game sessions
@@ -71,7 +72,7 @@ FC 27 and Chess entries use a numeric `rating` from 1 to 4, in steps of 0.1, rev
 
 ## Forms and privacy
 
-booking.js and enquiry.js send to the existing Web3Forms account. A successful HTTP response must contain success:true. Test failures as well as success; keep test messages clearly labelled and verify actual inbox delivery separately. Do not place a booking/payment during QA.
+`enquiry.js` and the offline request fallback in `booking.js` send to the existing Web3Forms account. A successful HTTP response must contain `success:true`. Live bookings send preferred games and notes in the app API request; server-side persistence and notifications replace the auxiliary Web3Forms message. Test failures as well as success; verify actual inbox delivery separately without making an unapproved booking, payment or outbound message during QA.
 
 site.js emits local dataLayer/custom events. The optional statistics.js collector counts only consented allowlisted page/action events, without form text or contact details. Thank-you events require a recent one-use session receipt, and success counts require a validated successful form response. Google Analytics is not connected; do not claim Google attribution, unique visitors or field Core Web Vitals from the aggregate counters.
 
@@ -101,8 +102,8 @@ Confirmed by the owner on 11 November 2026 and published across the site:
 
 - Tuesdays are still closed. The owner plans to open for Champions League match nights shortly; the site says "coming soon" until a start date and opening time are confirmed. Update hours, booking.js and the live sport page together when it starts.
 - All food served is halal (home, menu, desserts, FAQ, party pages, private hire, llms.txt, homepage schema).
-- Birthday, group and off-site games-hire bookings are advertised "from £50 an hour".
-- Private hire: up to 80 guests, 50% deposit to confirm, cancellations at least 24 hours before the event. The 80 figure is the fire-risk-assessed capacity, confirmed by the owner on 12 November 2026.
+- Birthday/group bookings are advertised from £50 an hour for the existing in-café setup, games and seating, with food/drinks separate (clarified by the owner on 14 December 2026). Off-site games hire remains a distinct offer.
+- Private hire: maximum venue capacity 75 guests (owner update, 14 December 2026), 50% deposit to confirm, cancellations at least 24 hours before the event. Keep the existing £100/hour, three-hour minimum exclusive-hire terms.
 - Walk-ins are welcome; booking is recommended on busy evenings.
 - About page now says the café is owned and run by two friends who bought it from the previous owners. Names are not published.
 - Leaderboards and My account were removed from the primary navigation (boards are empty and accounts are not open yet). Leaderboards is linked from the footer; restore both to the navigation when they launch.
@@ -112,9 +113,17 @@ Confirmed by the owner on 11 November 2026 and published across the site:
 The booking form on `index.html` and `booking.html` confirms tables straight away. `data-booking-api` on `#booking-form` holds the address of the live booking server (`theboardgamecafe/the-board-game-cafe-preview`, running in its `venue` mode on Render with a persistent disk): `https://app.theboardgamecafe.co.uk`. That address is a GoDaddy `CNAME` record (`app`) pointing at the Render service, which also still answers at `https://the-board-game-cafe-preview.onrender.com`.
 
 - The planner asks the server for free tables (`/api/availability`), shows the total, and books with `POST /api/bookings` and `payment: "venue"` (pay at the café). Guests get an on-page confirmation with their reference, a calendar file and a private link to view or cancel the booking.
-- Each instant booking still sends the usual Web3Forms email to the café, with "CONFIRMED" and the booking reference in the subject. Staff manage bookings in the server's staff dashboard (`/staff`), which is the one diary for online bookings, walk-in holds and cancellations.
-- A "Pay now" button appears only when the server reports that card payments are on (`features.prepay` in `/api/config`). It holds the table, sends the guest to Stripe's payment page, and Stripe returns them to their booking in the app (`app.theboardgamecafe.co.uk`). The server emails the guest and the café once the payment is in, and handles cancellations and refunds; the website only forwards a guest's note, marked as not confirmed yet.
+- The API request includes optional `preferredGame` (up to 120 characters; the existing website input allows 80) and `notes` (up to 1,000 characters) for both pay-at-café and prepaid bookings. These fields are saved with the booking and shown to staff. The backend sends booking notifications from that saved record; the website does not send a second Web3Forms message. Staff manage bookings in `/staff`, the one diary for online bookings, walk-in holds and cancellations. Release the matching backend support before the website change.
+- A "Pay now" button appears only when the server reports that card payments are on (`features.prepay` in `/api/config`). It holds the table with its preferred game and notes, sends the guest to Stripe's payment page, and Stripe returns them to their booking in the app (`app.theboardgamecafe.co.uk`). The server emails the guest and the café once the payment is in, and handles cancellations and refunds. A checkout redirect is not a confirmed payment.
+- Availability and booking API `date` remain the service-night date; `start` is the canonical instant. A Friday-night 00:30 booking arrives on Saturday. The website derives the actual London arrival date from `start` for review/confirmation, labels late options "next day", and uses the server's calendar link. The fallback request puts the actual arrival date in `Date` and records the earlier `Booking night` separately.
+- `/api/config` supplies `minDate` and `maxDate`. Apply both to the native date input and refresh the shared calendar. Out-of-window dates are blocked before an availability request; late configuration clears an invalid selection and clamps the displayed month.
 - If the server cannot be reached when the page loads, the form falls back to the old booking request (Web3Forms email, then `booking-thanks.html`), so the static wording in the HTML still describes a request. `booking.js` swaps in the instant-booking wording once the server answers.
 - Bigger groups (five or more), parties and private hire stay as enquiries.
 
 If the server moves to another address: change `data-booking-api` in both pages, change the same address in `connect-src` in both pages' Content-Security-Policy, make sure the server's `CAFE_WEB_ORIGINS` includes `https://theboardgamecafe.co.uk,https://www.theboardgamecafe.co.uk`, and bump the `booking.js` cache version. To switch instant bookings off, empty `data-booking-api` in both pages. Never point the live site at a server without persistent storage: its bookings would be lost on a restart.
+
+## Regression checks and content alignment, 14 December 2026
+
+`npm ci` installs the locked development-only test dependencies. `npm test` executes the real booking/calendar scripts and both HTML entry points in a DOM harness with an in-memory API: winter/BST after-midnight dates, service-night payloads, confirmation/calendar links, minimum/maximum dates, delayed configuration, preferred games/notes, note validation and the offline fallback. It cannot send a real booking, payment or notification. `npm run test:browser` preserves separate Chromium checks at a mobile viewport; see `tests/README.md` for the browser prerequisite. Report a missing/unusable browser as blocked, rather than treating a DOM test as visual verification.
+
+The December content pass uses the current 75-guest maximum, seated-visit pricing including dessert/drink-only visits and takeaway, and the clarified £50/hour existing-setup group offer. Private-hire prices and all 64 café menu prices remain unchanged. Stale dated GTA release claims were removed; booking a PS5 booth does not confirm a particular game's availability. Tuesday remains closed and screenings require fixture confirmation. The app uses the shared café wordmark/style without changing the byte-identical `cafe-ui.css` contract.
