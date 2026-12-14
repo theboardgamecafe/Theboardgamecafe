@@ -208,7 +208,7 @@ editButton.addEventListener("click",()=>{
 });
 function resetDuration(){
   durationSelect.disabled=true;
-  durationSelect.innerHTML='<option value="">Choose an arrival time first</option>';
+  durationSelect.innerHTML='<option value="">Choose a time first</option>';
 }
 function refreshDurations(){
   if(live.on){refreshLiveDurations();return}
