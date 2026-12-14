@@ -471,3 +471,10 @@
     padding-right: 44px;
   }
 }
+
+/* The homepage's animated decorative strip can add 3–5px of page-level
+   horizontal scroll at mid-sized phone/tablet widths in Chromium and WebKit.
+   Clip only page-level decorative spill, not the scrollable controls inside. */
+@media (min-width: 580px) and (max-width: 900px) {
+  html, body { overflow-x: clip; }
+}
