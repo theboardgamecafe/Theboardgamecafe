@@ -29,10 +29,10 @@
   const init=()=>{
     notice=document.createElement('aside');notice.className='statistics-notice';notice.setAttribute('aria-label','Cookie settings');
     const title=document.createElement('strong');title.textContent='Cookie settings';
-    const text=document.createElement('p');text.textContent='Allow cookies to enable optional site statistics that count page views and button clicks. We use browser storage to remember your choice. These counts exclude form text and contact details.';
+    const text=document.createElement('p');text.textContent='Optional cookies help us count page views and taps. We do not count form text or contact details. You can change this choice later.';
     const actions=document.createElement('div');actions.className='statistics-actions';
     const allow=document.createElement('button');allow.type='button';allow.textContent='Allow cookies';allow.addEventListener('click',()=>updateChoice('on'));
-    const off=document.createElement('button');off.type='button';off.textContent='Reject optional cookies';off.addEventListener('click',()=>updateChoice('off'));
+    const off=document.createElement('button');off.type='button';off.textContent='Reject optional';off.addEventListener('click',()=>updateChoice('off'));
     const privacy=document.createElement('a');privacy.href='/privacy.html#website-statistics';privacy.textContent='About cookies and site statistics';
     const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='statistics-close';dismiss.textContent='Close';dismiss.setAttribute('aria-label','Close cookie settings');dismiss.addEventListener('click',()=>{notice.hidden=true;preferenceButton?.focus();});
     actions.append(allow,off);notice.append(title,text,actions,privacy,dismiss);document.body.append(notice);

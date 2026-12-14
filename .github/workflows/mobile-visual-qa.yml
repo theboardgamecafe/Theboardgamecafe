@@ -1,0 +1,33 @@
+name: Mobile customer visual QA
+on:
+  push:
+    branches:
+      - cafe/mobile-ux-and-table-terms-2026-12-14
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  mobile-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start local preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/cafe-preview.log 2>&1 &
+          sleep 2
+      - name: Audit phone layouts and capture screenshots
+        run: node tests/mobile-visual-qa.mjs
+      - name: Upload mobile screenshots and measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-customer-screenshots
+          path: mobile-visual-results/
+          retention-days: 14
