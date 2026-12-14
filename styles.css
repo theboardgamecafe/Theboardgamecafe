@@ -1037,3 +1037,9 @@ main>section:not(.light-band) .form-note{color:var(--muted)}
 /* Seating terms stay close to the menu and dessert entry points. */
 .visit-price-note { margin: 18px 0; padding: 14px 16px; border-left: 3px solid var(--cafe-gold, #d6b45d); border-radius: 0 8px 8px 0; background: var(--cafe-plum-light, #eee7f1); color: var(--cafe-ink, #261b2d); font-size: 14px; line-height: 1.6; }
 .visit-price-note strong { color: inherit; }
+
+/* Follow-up from real phone QA: the legacy footer selector kept cookie controls at 32px. */
+@media (max-width: 900px) {
+  .site-footer .statistics-preferences { min-height: 44px; padding: 10px 0; }
+  .site-footer .footerlinks a, .site-footer .footer-socials a, .site-footer .footer-link-group a { min-height: 44px; }
+}
