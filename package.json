@@ -1,0 +1,12 @@
+{
+  "name": "the-board-game-cafe-website",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/booking.test.mjs",
+    "test:browser": "node --test tests/booking-browser.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "playwright": "^1.62.1"
+  }
+}

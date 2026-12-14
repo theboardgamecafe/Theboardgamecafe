@@ -1033,3 +1033,7 @@ main>section:not(.light-band) .form-note{color:var(--muted)}
 
 /* Two-column page heroes: keep long headings to two or three lines on desktop. */
 @media(min-width:901px){.commercial-hero h1{font-size:clamp(46px,5.1vw,66px);line-height:.98}}
+
+/* Seating terms stay close to the menu and dessert entry points. */
+.visit-price-note { margin: 18px 0; padding: 14px 16px; border-left: 3px solid var(--cafe-gold, #d6b45d); border-radius: 0 8px 8px 0; background: var(--cafe-plum-light, #eee7f1); color: var(--cafe-ink, #261b2d); font-size: 14px; line-height: 1.6; }
+.visit-price-note strong { color: inherit; }
