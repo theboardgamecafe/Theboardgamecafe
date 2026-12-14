@@ -14,9 +14,9 @@ before(async () => {
 });
 after(async () => { await browser?.close(); });
 
-async function openFixture(t, pageName = 'booking.html') {
+async function openFixture(t, pageName = 'booking.html', viewport = { width: 390, height: 844 }) {
   const api = createMockApi();
-  const context = await browser.newContext({ timezoneId: 'Europe/London', viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ timezoneId: 'Europe/London', viewport });
   t.after(() => context.close());
   // Intercept every request before navigation: even the production-named API is only an in-memory fixture.
   await context.route('**/*', async route => {
@@ -92,7 +92,7 @@ test('prepay follows only the mocked checkout and retains a preferred-game-only 
 });
 
 test('calendar disables days after the API horizon in the browser', async t => {
-  const { page, api } = await openFixture(t);
+  const { page, api } = await openFixture(t, 'booking.html', { width: 1024, height: 850 });
   await page.getByRole('button', { name: 'Next month', exact: true }).click();
   await page.getByRole('button', { name: 'Next month', exact: true }).click();
   assert.equal(await page.locator('[data-calendar-date="2027-02-12"]').isEnabled(), true);
@@ -101,4 +101,22 @@ test('calendar disables days after the API horizon in the browser', async t => {
   await page.locator('#booking-date').fill('2027-02-13');
   assert.match(await page.locator('#booking-time-status').textContent(), /Choose a date between/);
   assert.equal(api.requests.filter(request => new URL(request.url).pathname === '/api/availability').length, 0);
+});
+
+test('phone booking uses a visible native date picker and no double-column collision', async t => {
+  const { page } = await openFixture(t, 'booking.html', { width: 390, height: 844 });
+  assert.equal(await page.locator('#booking-calendar').isVisible(), false);
+  assert.equal(await page.locator('#booking-date').isVisible(), true);
+  const positions = await page.evaluate(() => {
+    const fields = ['booking-activity','booking-date','booking-time','booking-duration']
+      .map(id=>document.getElementById(id)?.getBoundingClientRect());
+    return fields.map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}));
+  });
+  for(let i=0;i<positions.length-1;i++){
+    assert.ok(positions[i].bottom <= positions[i+1].top, 'Fields must stack vertically on phones');
+    assert.ok(positions[i].right <= 390, 'Field must fit viewport');
+  }
+  await page.locator('#booking-date').fill('2026-12-18');
+  await page.waitForFunction(() => !document.getElementById('booking-time').disabled);
+  assert.ok(await page.locator('#booking-time').isVisible());
 });

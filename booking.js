@@ -179,7 +179,7 @@ function reviewPlan(){
   }
   if(!dateInput.value){
     const calendar=document.getElementById("booking-calendar");
-    if(calendar&&!calendar.hidden){
+    if(calendar&&!calendar.hidden&&calendar.getClientRects().length){
       document.getElementById("booking-calendar-status").textContent="Choose a date to plan your visit.";
       const target=calendar.querySelector('[data-calendar-date][tabindex="0"]')
         ||calendar.querySelector('[data-calendar-month="1"]');
@@ -208,7 +208,7 @@ editButton.addEventListener("click",()=>{
 });
 function resetDuration(){
   durationSelect.disabled=true;
-  durationSelect.innerHTML='<option value="">Choose an arrival time first</option>';
+  durationSelect.innerHTML='<option value="">Choose a time first</option>';
 }
 function refreshDurations(){
   if(live.on){refreshLiveDurations();return}

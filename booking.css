@@ -399,3 +399,82 @@
   .planner-estimate strong { font-size: 14px; }
   .booking-planner .btn { font-size: 15px; }
 }
+
+/* Booking form on phones: the original .booking-planner .form-grid two-column
+   selector outranked .form-grid's mobile rule. This allowed native date/select
+   controls to collide, especially in iOS Safari. Keep the visit and contact
+   form fields full-width until there is genuinely room for two columns. */
+@media (max-width: 700px) {
+  .booking-planner .form-grid,
+  .booking-planner .form-grid.booking-visit-grid,
+  .booking-planner .form-grid.booking-contact-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .booking-planner .form-grid > .field,
+  .booking-planner .booking-visit-grid > .field,
+  .booking-planner .booking-contact-grid > .field {
+    grid-column: 1 / -1;
+    min-width: 0;
+    min-inline-size: 0;
+  }
+
+  .booking-planner .field input,
+  .booking-planner .field select,
+  .booking-planner .field textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    font-size: 16px;
+  }
+
+  .booking-planner .field input,
+  .booking-planner .field select {
+    min-height: 48px;
+  }
+
+  .booking-planner #booking-date {
+    max-inline-size: 100%;
+    color-scheme: light;
+  }
+}
+
+.booking-field-hint {
+  margin: 1px 0 0;
+  color: #756c62;
+  font: 400 12px/1.5 var(--cafe-sans);
+}
+
+/* On narrow phones, use the familiar native date picker instead of putting an
+   entire month calendar above the fields. The date input remains required,
+   checked against the API window, and the server verifies availability. */
+@media (max-width: 700px) {
+  .booking-planner #booking-calendar { display: none !important; }
+}
+
+/* A consistent single-chevron indicator replaces the iOS double-spinner
+   marker while preserving the system's native select picker interaction. */
+@media (max-width: 700px) {
+  .booking-planner .field select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24'%3E%3Cpath d='m5 9 7 7 7-7' fill='none' stroke='%234b3a52' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 20px 20px;
+    padding-right: 44px;
+  }
+}
+
+/* The homepage's animated decorative strip can add 3–5px of page-level
+   horizontal scroll at mid-sized phone/tablet widths in Chromium and WebKit.
+   Clip only page-level decorative spill, not the scrollable controls inside. */
+@media (min-width: 580px) and (max-width: 900px) {
+  html, body { overflow-x: clip; }
+}

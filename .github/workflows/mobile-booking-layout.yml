@@ -1,0 +1,38 @@
+name: iPhone booking visual regression
+on:
+  push:
+    branches:
+      - cafe/fix-mobile-booking-overlap-2026-12-14
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  mobile-booking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:browser
+      - name: Start HTTPS site for realistic Safari CSP behaviour
+        run: |
+          openssl req -x509 -newkey rsa:2048 -keyout /tmp/cafe-key.pem -out /tmp/cafe-cert.pem -days 1 -nodes -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" >/dev/null 2>&1
+          python3 -c 'import ssl,http.server; s=http.server.ThreadingHTTPServer(("127.0.0.1",4173),http.server.SimpleHTTPRequestHandler); c=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("/tmp/cafe-cert.pem","/tmp/cafe-key.pem"); s.socket=c.wrap_socket(s.socket,server_side=True); s.serve_forever()' >/tmp/website.log 2>&1 &
+          sleep 2
+      - name: Check form rectangles in Chrome and iPhone WebKit
+        env:
+          WEBSITE_URL: https://127.0.0.1:4173
+        run: node tests/mobile-booking-layout.mjs
+      - name: Save every booking screenshot and bounding-box report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-booking-visual-regression
+          path: mobile-booking-screenshots/
+          retention-days: 14
