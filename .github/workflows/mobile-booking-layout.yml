@@ -17,7 +17,9 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:browser
       - name: Start HTTPS site for realistic Safari CSP behaviour
         run: |
           openssl req -x509 -newkey rsa:2048 -keyout /tmp/cafe-key.pem -out /tmp/cafe-cert.pem -days 1 -nodes -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" >/dev/null 2>&1
