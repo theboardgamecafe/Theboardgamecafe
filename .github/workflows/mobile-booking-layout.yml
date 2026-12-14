@@ -1,0 +1,33 @@
+name: iPhone booking visual regression
+on:
+  push:
+    branches:
+      - cafe/fix-mobile-booking-overlap-2026-12-14
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  mobile-booking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Start local website
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/website.log 2>&1 &
+          sleep 2
+      - name: Check form rectangles in Chrome and iPhone WebKit
+        run: node tests/mobile-booking-layout.mjs
+      - name: Save every booking screenshot and bounding-box report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-booking-visual-regression
+          path: mobile-booking-screenshots/
+          retention-days: 14
