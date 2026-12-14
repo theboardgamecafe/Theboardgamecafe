@@ -179,7 +179,7 @@ function reviewPlan(){
   }
   if(!dateInput.value){
     const calendar=document.getElementById("booking-calendar");
-    if(calendar&&!calendar.hidden){
+    if(calendar&&!calendar.hidden&&calendar.getClientRects().length){
       document.getElementById("booking-calendar-status").textContent="Choose a date to plan your visit.";
       const target=calendar.querySelector('[data-calendar-date][tabindex="0"]')
         ||calendar.querySelector('[data-calendar-month="1"]');
