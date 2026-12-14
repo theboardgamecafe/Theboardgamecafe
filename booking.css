@@ -450,3 +450,10 @@
   color: #756c62;
   font: 400 12px/1.5 var(--cafe-sans);
 }
+
+/* On narrow phones, use the familiar native date picker instead of putting an
+   entire month calendar above the fields. The date input remains required,
+   checked against the API window, and the server verifies availability. */
+@media (max-width: 700px) {
+  .booking-planner #booking-calendar { display: none !important; }
+}
