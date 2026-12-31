@@ -242,8 +242,14 @@
   const cards = [...document.querySelectorAll('#game-cards .game-card')].map(card => ({
     card,
     name: card.querySelector('h3').textContent,
-    link: card.querySelector('a').getAttribute('href')
+    link: card.querySelector('a')
   }));
+  const bookingLinks = [...document.querySelectorAll('#choose-a-game a[href^="booking.html"]:not(#game-pick-link)')]
+    .map(link => ({link, href: link.getAttribute('href'), label: link.textContent}));
+  const guides = [...document.querySelectorAll('#game-guides a[href$="-blackburn.html"]')]
+    .map(link => ({link, href: link.getAttribute('href')}));
+  const initialPlayers = new URLSearchParams(location.search).get('players');
+  if (/^[1-6]$/.test(initialPlayers)) players.value = initialPlayers;
   const fields = [search, players, age, length, style];
   let visible = cards;
   let lastPick;
@@ -252,6 +258,18 @@
     const query = search.value.trim().toLowerCase();
     const playerCount = Number(players.value);
     const youngest = Number(age.value);
+    for (const {link, href, label} of bookingLinks) {
+      const target = new URL(href, location.href);
+      if (playerCount) target.searchParams.set('players', players.value);
+      if (playerCount > 4) {
+        target.pathname = new URL('contact.html', location.href).pathname;
+        target.searchParams.set('type', 'group');
+        target.hash = 'enquiry-form';
+      }
+      link.href = playerCount ? target.href : href;
+      link.textContent = playerCount > 4 ? 'Enquire for ' + playerCount + ' players' : label;
+    }
+    for (const {link, href} of guides) link.href = playerCount ? href + '?players=' + players.value : href;
     visible = cards.filter(({card, name}) => {
       const metadata = card.dataset;
       const searchable = `${name} ${metadata.search || ''}`.toLowerCase();
@@ -285,7 +303,8 @@
     result.hidden = false;
     resultName.textContent = `Try ${lastPick.name}.`;
     pickStatus.textContent = resultName.textContent;
-    resultLink.href = lastPick.link;
+    resultLink.href = lastPick.link.href;
+    resultLink.textContent = Number(players.value) > 4 ? lastPick.link.textContent : 'Book a table for this game';
   });
 
   updateResults();

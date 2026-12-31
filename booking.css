@@ -478,3 +478,42 @@
 @media (min-width: 580px) and (max-width: 900px) {
   html, body { overflow-x: clip; }
 }
+
+@media(max-width:900px) {
+  #book.booking-section { padding-top:18px; }
+  #book .booking-copy .eyebrow, #book .booking-planner h2, #book .booking-planner-intro {display:none;}
+  #book .booking-copy h1, #book .booking-copy h2 {margin:0 0 8px;font-size:29px;}
+  #book .booking-intro {margin:0;}
+  #book .booking-rates {margin:9px 0;}
+  #book .booking-help {margin-top:6px;}
+  #book .booking-help summary {min-height:44px;padding:10px 0;}
+  #book .booking-planner { padding:14px;}
+  #book .booking-grid {gap:14px;}
+  #book .booking-rate strong {font-size:27px;}
+  #book .booking-copy .statistics-inline {margin-top:6px;}
+  #book .booking-step-label {margin-bottom:14px;}
+  #book .booking-visit-grid {margin-top:0;}
+}
+
+.booking-nearby {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: #f5f0e7;
+  color: #30243a;
+  border-radius: 8px;
+}
+.booking-nearby p { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.booking-nearby button {
+  min-height: 44px;
+  padding: 7px 13px;
+  margin: 3px 6px 3px 0;
+  font: 600 14px/1.4 var(--cafe-sans);
+  border: 1px solid #65516f;
+  border-radius: 7px;
+  background: #fff;
+  color: #30243a;
+  cursor: pointer;
+}
+.booking-nearby button:hover, .booking-nearby button:focus-visible { color: #fff; background: #30243a; }
+#booking-retry-times { min-height: 44px; }
+#booking-help-offline a { color: #51345c; text-decoration: underline; }

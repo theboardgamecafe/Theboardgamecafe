@@ -166,3 +166,6 @@ html.lenis { scroll-behavior: auto !important; }
   .mo-marquee,
   .mo-spark { display: none !important; }
 }
+
+/* Booking controls and rates should be visible at first paint, including on slow connections. */
+html:not(.mo-intro) .hero.hero-premium h1, html:not(.mo-intro) .hero.hero-premium h1 ~ *, html:not(.mo-intro) .hero.hero-premium .eyebrow, html:not(.mo-intro) .hero.hero-premium .hero-premium-bg img { animation:none; }

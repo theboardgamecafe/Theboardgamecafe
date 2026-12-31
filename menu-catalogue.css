@@ -230,3 +230,10 @@
   .catalogue-hero .actions .btn-outline:last-child { grid-column: 1 / -1; }
   .catalogue-hero .small-print-terms { margin: 8px 0 0; font-size: 11px; line-height: 1.45; }
 }
+
+.catalogue-hero .delivery-options { color:#ffe3a9; }
+.catalogue-hero .delivery-options summary { min-height:44px; padding:12px 0; cursor:pointer; font-size:14px; font-weight:600; }
+.catalogue-hero #order-hours { color:#f5d78c; font-size:14px; margin:12px 0 0; line-height:1.5; }
+.catalogue-hero .menu-hero-grid .actions .btn {text-transform:none;letter-spacing:0;font-size:14px;}
+.catalogue-hero .delivery-options .actions { margin-top:0; }
+.catalogue-hero .small-print-terms { font-size:13px; }

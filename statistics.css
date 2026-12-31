@@ -10,3 +10,22 @@
 
 /* Higher specificity than legacy footer styles; keep preferences control thumb-sized. */
 body button.statistics-preferences{min-height:44px;padding:9px 0}
+
+.statistics-notice { border-radius:14px; }
+.statistics-actions button {border-radius:8px;}
+@media(max-width:900px){
+ .statistics-notice.statistics-inline {position:relative;right:auto;bottom:auto;z-index:1;width:auto;margin:12px auto;padding:12px 14px;background:#fffcf7;border:1px solid #d8cebf;box-shadow:none;}
+ .statistics-notice.statistics-inline strong {padding-right:112px;line-height:24px;}
+ .statistics-notice.statistics-inline a {position:absolute;right:12px;top:2px;margin:0;min-height:44px;display:flex;align-items:center;}
+ .statistics-notice.statistics-inline .statistics-close { display:none; }
+ .statistics-notice.statistics-inline p {font-size:13px!important;line-height:1.45!important;margin-bottom:10px!important;}
+ .statistics-notice.statistics-inline button {padding:8px 3px;}
+ .booking-grid:has(.statistics-inline:not([hidden])) { row-gap:10px; }
+ .booking-grid .statistics-notice.statistics-inline{width:100%;max-width:100%;}
+}
+
+.booking-copy .statistics-notice.statistics-inline { position:relative; inset:auto; z-index:1; margin:14px 0 0; width:100%; max-width:100%; box-shadow:none; }
+@media(max-width:355px) {
+ .statistics-notice.statistics-inline strong {font-size:13px;padding-right:90px;}
+ .statistics-notice.statistics-inline a {font-size:11px;}
+}

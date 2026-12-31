@@ -133,3 +133,26 @@ test('overlength notes are stopped before a booking request', async t => {
   assert.equal(posts(fixture).length, 0);
   assert.match(fixture.element('booking-status').textContent, /1,000 characters/);
 });
+
+test('a failed one-hour search does not hide longer visits or show the wrong free count', async t => {
+  const fixture = await createDomHarness();
+  t.after(() => fixture.close());
+  const respond = fixture.api.respond;
+  fixture.api.respond = async (url, init) => {
+    const hours = Number(new URL(url).searchParams.get('duration'));
+    if (hours === 1) return {status: 503, data: {error: 'Try again'}};
+    const result = await respond(url, init);
+    for (const slot of result.data.slots ?? []) slot.tablesFree = 4 - hours;
+    return result;
+  };
+  await fixture.change('booking-date', '2026-12-18');
+  await fixture.change('booking-time', '19:00');
+  assert.equal(fixture.element('booking-time').disabled, false);
+  assert.equal(fixture.element('booking-duration').querySelector('option[value="1 hour"]'), null);
+  await fixture.change('booking-duration', '2 hours');
+  assert.match(fixture.element('booking-time-status').textContent, /2 tables free/);
+  await fixture.change('booking-duration', '3 hours');
+  assert.match(fixture.element('booking-time-status').textContent, /1 table free/);
+  assert.equal(posts(fixture).length, 0);
+  assert.deepEqual(fixture.errors, []);
+});
