@@ -37,6 +37,9 @@ const editActions=document.getElementById("booking-edit-actions");
 const stepLabel=document.getElementById("booking-step-label");
 const estimateRow=document.getElementById("booking-estimate-row");
 const priceNote=document.getElementById("booking-price-note");
+const activitySummary=document.createElement("strong");
+activitySummary.id="booking-activity-summary";
+planDetails.before(activitySummary);
 let reviewing=false;
 const hours={0:[14,23],1:[19,24],2:null,3:[19,24],4:[19,24],5:[19,26],6:[16,26]};
 const tableHour=8;
@@ -146,6 +149,91 @@ function availableStartHours(selected,now){
   }
   return starts;
 }
+// Keep the original controls as the single source for booking requests and game links.
+// Only offer shortcuts once the server has returned the rules for this visit.
+function addActivityChoices(){
+  const icons={
+    "board-games":'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.1m7.9 0h.1M12 12h.1M8 16h.1m7.9 0h.1"/>',
+    ps5:'<path d="M7 7h10a4 4 0 0 1 4 3l1 4a3 3 0 0 1-5 3l-2-2H9l-2 2a3 3 0 0 1-5-3l1-4a4 4 0 0 1 4-3Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2.9-2h.1"/>',
+    pool:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.1"/>',
+    carrom:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h.1m9.9 0h.1M7 17h.1m9.9 0h.1"/><circle cx="12" cy="12" r="3"/>'
+  };
+  const cards=document.createElement("div");
+  cards.className="booking-activities";
+  const question=activityField.querySelector("label");
+  question.id="booking-activity-question";
+  question.textContent="What would you like to play?";
+  cards.setAttribute("role","group");
+  cards.setAttribute("aria-labelledby",question.id);
+  for(const option of activitySelect.options){
+    const id=option.value;
+    const capacity=live.config.activities.find(item=>item.id===id)?.maxPartySize;
+    if(!icons[id]||!Number.isInteger(capacity)) return;
+    const button=document.createElement("button");
+    button.type="button";
+    button.dataset.activity=id;
+    button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[id]+'</svg>';
+    const name=document.createElement("span");
+    name.textContent=option.textContent.replace(/ (table|booth)$/,"");
+    const note=document.createElement("small");
+    note.textContent="Up to "+capacity+" guests";
+    name.append(note);
+    button.append(name);
+    button.addEventListener("click",()=>{
+      if(activitySelect.value===id) return;
+      activitySelect.value=id;
+      activitySelect.dispatchEvent(new Event("change",{bubbles:true}));
+    });
+    cards.append(button);
+  }
+  question.removeAttribute("for");
+  activitySelect.tabIndex=-1;
+  activitySelect.setAttribute("aria-hidden","true");
+  activitySelect.classList.add("booking-card-source");
+  activityField.append(cards);
+}
+function addDateChoices(){
+  const field=dateInput.closest(".field");
+  const label=field.querySelector("label");
+  const days=document.createElement("div");
+  days.className="booking-days";
+  days.setAttribute("role","group");
+  days.setAttribute("aria-label","Upcoming dates");
+  const now=ukNow();
+  const first=new Date(dateInput.min+"T00:00:00");
+  for(let offset=0;offset<9&&days.childElementCount<5;offset++){
+    const date=new Date(first);
+    date.setDate(first.getDate()+offset);
+    const value=key(date);
+    if(!inBookingWindow(value)||!availableStartHours(date,now).length) continue;
+    const button=document.createElement("button");
+    button.type="button";
+    button.dataset.visitDay=value;
+    const weekday=value===key(now)?"Today":date.toLocaleDateString("en-GB",{weekday:"short"});
+    button.setAttribute("aria-label",weekday+" "+date.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}));
+    const number=document.createElement("strong");
+    number.textContent=date.getDate();
+    button.append(weekday,number,date.toLocaleDateString("en-GB",{month:"short"}));
+    button.addEventListener("click",()=>{
+      if(dateInput.value===value) return;
+      dateInput.value=value;
+      dateInput.dispatchEvent(new Event("change",{bubbles:true}));
+    });
+    days.append(button);
+  }
+  if(!days.childElementCount) return;
+  const entry=document.createElement("div");
+  entry.className="booking-date-entry";
+  const heading=document.createElement("strong");
+  heading.textContent="When are you coming?";
+  heading.className="booking-day-question";
+  label.textContent="Visit date";
+  entry.append(label,dateInput);
+  field.prepend(heading,days,entry);
+  const hint=document.getElementById("booking-date-hint");
+  hint.textContent="Choose any available date. Closed on Tuesdays.";
+  hint.classList.add("sr-only");
+}
 // The game finder knows the player count. Direct bookings still reserve a whole table.
 function syncSeats(){
   maxTableRequestGuests=liveGuestLimit();
@@ -153,6 +241,12 @@ function syncSeats(){
   const hint=document.getElementById("booking-duration-hint");
   if(hint) hint.hidden=activitySelect.value!=="board-games";
   const original=activitySelect.value===initialActivity;
+  for(const button of activityField.querySelectorAll("[data-activity]")){
+    button.setAttribute("aria-pressed",String(button.dataset.activity===activitySelect.value));
+  }
+  for(const button of visitDetails.querySelectorAll("[data-visit-day]")){
+    button.setAttribute("aria-pressed",String(button.dataset.visitDay===dateInput.value));
+  }
   gameInput.disabled=!original||!preferredGame;
   document.getElementById("booking-game-field").hidden=gameInput.disabled;
   if(groupLink){
@@ -167,7 +261,7 @@ function showGroupRoute(groupVisit){
   groupRoute.hidden=!groupVisit;
   plan.hidden=groupVisit;
   for(const field of [dateInput,timeSelect,durationSelect]) field.closest(".field").hidden=groupVisit;
-  if(bookingCalendar) document.getElementById("booking-calendar").hidden=groupVisit;
+  if(bookingCalendar) document.getElementById("booking-calendar").hidden=groupVisit||reviewing||live.done;
   if(!groupVisit) return;
   const title=activitySelect.selectedOptions[0].textContent;
   const selectedGame=gameInput.disabled?title:gameInput.value.trim()||title;
@@ -217,7 +311,7 @@ function updatePlan(){
   estimateRow.hidden=groupVisit;
   priceNote.hidden=groupVisit||!priceNote.textContent;
   seatingNote.hidden=partySize<5||groupVisit;
-  stepLabel.textContent=groupVisit?"Group enquiry":reviewing?"Step 2 of 2 · Your details":"Step 1 of 2 · Your visit";
+  stepLabel.textContent=groupVisit?"Group enquiry":reviewing?"Step 2 of 2 · Your details":"Step 1 of 2 · No account needed";
   submitBtn.disabled=!reviewing||groupVisit||!partySize||!timeSelect.value||!durationSelect.value||busy;
 
   const details=[];
@@ -234,10 +328,21 @@ function updatePlan(){
   if(live.on){
     // The total and the buttons come from the booking server's own price for this time and length.
     const quote=groupVisit?null:liveQuote();
-    document.getElementById("booking-estimate-label").textContent="Total for your table";
+    timeStatus.toggleAttribute("data-ready",Boolean(quote));
+    activitySummary.textContent=quote?activitySelect.selectedOptions[0].textContent:"";
+    estimateRow.hidden=groupVisit||!quote;
+    document.getElementById("booking-estimate-label").textContent=quote&&live.prepay?"Pay at the café":"Total for your table";
     estimateAmount.textContent=quote?pounds.format(quote.base/100):"—";
     seatingNote.hidden=true;
-    priceNote.textContent=quote?"":"Choose a time and length to see the total.";
+    priceNote.classList.toggle("booking-online-total",Boolean(quote&&live.prepay));
+    priceNote.textContent="";
+    if(quote&&live.prepay){
+      const online=document.createElement("strong");
+      online.textContent=pounds.format(quote.amount/100);
+      priceNote.append("Pay online ",online);
+    }else if(!quote){
+      priceNote.textContent="Choose a time and length to see the total.";
+    }
     priceNote.hidden=groupVisit||!priceNote.textContent;
     payLaterButton.textContent=quote?"Book now · pay "+pounds.format(quote.base/100)+" at the café":"Book now and pay at the café";
     const prepay=quote&&live.prepay&&quote.amount<quote.base;
@@ -699,7 +804,9 @@ if(apiBase){
     live.prepay=config.features?.prepay===true||form.dataset.bookingPrepay==="test";
     activitySelect.disabled=false;
     activityField.hidden=false;
-    document.querySelector(".booking-planner-intro")?.replaceChildren("Choose your visit details to see free tables and the total price.");
+    addActivityChoices();
+    addDateChoices();
+    document.querySelector(".booking-planner-intro")?.replaceChildren("Check times and see the total before you book.");
     const saving=Number.isInteger(config.prepayDiscountPercent)&&config.prepayDiscountPercent>0?" and save "+config.prepayDiscountPercent+"%":"";
     const example=document.getElementById('table-example');
     if(example && live.prepay && Number.isInteger(config.prepayDiscountPercent) && config.prepayDiscountPercent>0 && config.prepayDiscountPercent<100){
@@ -710,8 +817,8 @@ if(apiBase){
       ?"Reserve now and pay at the café, or pay online"+saving+"."
       :"Reserve your table now and pay at the café when you arrive.");
     reviewActions.querySelector(".form-note")?.replaceChildren(live.prepay
-      ?"Choose to pay at the café and we’ll confirm when you book. Online bookings are confirmed after card payment."
-      :"We’ll confirm when you book. Pay at the café when you arrive.");
+      ?"Choose how to pay on the next step."
+      :"Pay at the café when you arrive.");
     const liveNote=document.getElementById("booking-live-note");
     if(liveNote?.firstChild) liveNote.firstChild.textContent="By booking, you acknowledge our ";
     reviewing=false;
@@ -730,6 +837,11 @@ bookingCalendar=window.setupCafeCalendar?.({
   dateInput,
   isDateAvailable:(date,now)=>availableStartHours(date,now).length>0
 });
+// The desktop calendar sits alongside the planner instead of pushing choices below it.
+if(bookingCalendar){
+  document.querySelector(".booking-copy")?.append(document.getElementById("booking-calendar"));
+  document.getElementById("booking-calendar").hidden=players>maxTableRequestGuests;
+}
 // The phone and email fallback remains available if scripts are blocked or fail to initialise.
 form.hidden=false;
 document.getElementById("booking-help-offline")?.setAttribute("hidden","");

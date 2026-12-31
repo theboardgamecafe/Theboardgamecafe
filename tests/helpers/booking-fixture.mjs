@@ -35,6 +35,9 @@ export function createMockApi(options = {}) {
     const method = init.method || 'GET';
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
     requests.push({ url: url.href, method, body });
+    if (url.origin === apiOrigin && url.pathname === '/api/hours') {
+      return { status: 200, data: { open: false, opens: '19:00 today' } };
+    }
     if (url.origin === apiOrigin && url.pathname === '/api/config') {
       await configGate;
       return options.offlineConfig ? { status: 503, data: { error: 'Offline fixture' } } : { status: 200, data: config };

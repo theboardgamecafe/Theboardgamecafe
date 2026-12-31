@@ -47,7 +47,7 @@ async function openFixture(t, pageName = 'booking.html', viewport = { width: 390
   await page.goto('https://cafe.example.invalid/' + pageName + '?game=Catan');
   await page.waitForFunction(() => !document.getElementById('booking-activity').disabled);
   await page.clock.setFixedTime(new Date('2026-12-14T12:00:01.000Z'));
-  const reject = page.getByRole('button', { name: 'Reject optional cookies', exact: true });
+  const reject = page.getByRole('button', { name: 'Decline', exact: true });
   if (await reject.isVisible()) await reject.click();
   return { page, api };
 }
@@ -108,7 +108,7 @@ test('phone booking uses a visible native date picker and no double-column colli
   assert.equal(await page.locator('#booking-calendar').isVisible(), false);
   assert.equal(await page.locator('#booking-date').isVisible(), true);
   const positions = await page.evaluate(() => {
-    const fields = ['booking-activity','booking-date','booking-time','booking-duration']
+    const fields = ['booking-activity-field','booking-date','booking-time','booking-duration']
       .map(id=>document.getElementById(id)?.getBoundingClientRect());
     return fields.map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}));
   });
@@ -119,4 +119,25 @@ test('phone booking uses a visible native date picker and no double-column colli
   await page.locator('#booking-date').fill('2026-12-18');
   await page.waitForFunction(() => !document.getElementById('booking-time').disabled);
   assert.ok(await page.locator('#booking-time').isVisible());
+});
+
+
+test('phone homepage shows hours, real photo links, guest booking and clear navigation', async t => {
+  const { page } = await openFixture(t, 'index.html', { width: 390, height: 844 });
+  await page.locator('#cafe-today').filter({hasText:'Opens 19:00 today'}).waitFor({state:'visible'});
+  await page.waitForFunction(() => [...document.querySelectorAll('.discover-grid img')].every(img => img.complete && img.naturalWidth));
+  assert.equal(await page.locator('.discover-grid img').count(), 4);
+  const links = await page.locator('.discover-grid a').evaluateAll(cards => cards.map(c => {
+    const {width,height,bottom} = c.getBoundingClientRect();
+    return width >= 120 && height >= 100 && bottom <= c.closest('nav').getBoundingClientRect().bottom + 1;
+  }));
+  assert.ok(links.every(Boolean));
+  await page.getByRole('button', {name:'More pages'}).click();
+  assert.equal(await page.locator('#site-navigation').isVisible(), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#site-navigation').isVisible(), false);
+  assert.equal(await page.locator('.booking-activities button').count(), 4);
+  await page.locator('.booking-activities button[data-activity="ps5"]').click();
+  assert.equal(await page.locator('#booking-activity').inputValue(),'ps5');
+  assert.match(await page.locator('#booking-step-label').textContent(),/No account needed/);
 });

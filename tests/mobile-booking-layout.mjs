@@ -44,7 +44,7 @@ for (const [engine, browserType] of [['chromium', chromium], ['webkit', webkit]]
         await page.evaluate(async () => { await document.fonts.ready; });
         // Consent has its own UI; dismiss it so the booking controls can be
         // inspected unobstructed at their true on-screen positions.
-        const reject = page.getByRole('button', { name: /Reject optional/i });
+        const reject = page.getByRole('button', { name: /^Decline$/ });
         if (await reject.count() && await reject.first().isVisible()) {
           await reject.first().click();
         }
@@ -54,7 +54,7 @@ for (const [engine, browserType] of [['chromium', chromium], ['webkit', webkit]]
           const form = document.querySelector('.booking-planner');
           const visible = (el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
           const fields = [...grid.querySelectorAll(':scope > .field')].filter(visible).map(el => {
-            const c = el.querySelector('input:not([type="hidden"]), select');
+            const c = el.querySelector('.booking-activities') || el.querySelector('input:not([type="hidden"]), select');
             const label = el.querySelector('label');
             const r = el.getBoundingClientRect();
             const cr = c?.getBoundingClientRect();

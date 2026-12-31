@@ -35,7 +35,7 @@
     nav.classList.toggle("open",open);
     document.body.classList.toggle("navigation-open",open);
     toggle.setAttribute("aria-expanded",String(open));
-    toggle.setAttribute("aria-label",open?"Close menu":"Open menu");
+    toggle.setAttribute("aria-label",open?"Close navigation":"More pages");
     if(open){
       nav.querySelector("a")?.focus({preventScroll:true});
     }else if(document.activeElement&&nav.contains(document.activeElement)){
@@ -147,4 +147,34 @@
       if(inp) push({event:"site_performance_diagnostic",metric:"max_interaction_duration",value:Math.round(inp),page:location.pathname});
     },{once:true});
   }
+})();
+
+// Hours come from the same London service-day calendar used by the app.
+(() => {
+  const status = document.getElementById('cafe-today');
+  if (!status) return;
+  const base = document.getElementById('booking-form')?.dataset.bookingApi;
+  if (!base) return;
+  let revision = 0;
+  async function refreshHours() {
+    if (document.hidden) return;
+    const seq = ++revision;
+    let label = 'Opening hours', open = false;
+    try {
+      const response = await fetch(base + '/api/hours', { cache:'no-store', signal: AbortSignal.timeout(7000) });
+      if (!response.ok) throw new Error('Hours unavailable');
+      const hours = await response.json();
+      if (hours.open === true && hours.closes) {
+        label = 'Open until ' + (hours.closes === '00:00' ? 'midnight' : hours.closes);
+        open = true;
+      } else if (hours.open === false && hours.opens) label = 'Opens ' + hours.opens;
+    } catch (_) { /* Links to the weekly timetable even when offline. */ }
+    if (seq !== revision) return;
+    status.textContent = label;
+    status.classList.toggle('is-open', open);
+  }
+  refreshHours();
+  window.addEventListener('pageshow', e => { if (e.persisted) refreshHours(); });
+  document.addEventListener('visibilitychange', refreshHours);
+  setInterval(refreshHours, 60000);
 })();
