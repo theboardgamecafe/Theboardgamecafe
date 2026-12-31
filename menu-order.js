@@ -25,3 +25,61 @@
   window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();
+
+// Keep direct category links and a browsable menu without JavaScript. Search stays on this device.
+(() => {
+  const tools = document.getElementById('catalogue-tools');
+  const query = document.getElementById('catalogue-search');
+  const category = document.getElementById('catalogue-select');
+  if (!tools || !query || !category?.options) return;
+  const status = document.getElementById('catalogue-count');
+  const reset = document.getElementById('catalogue-reset');
+  const links = document.querySelector('.catalogue-jump-links');
+  const sections = [...document.querySelectorAll('.catalogue-category')].map(section => {
+    const heading = section.querySelector('h3').textContent;
+    category.add(new Option(heading, section.id));
+    const items = [...section.querySelectorAll('.catalogue-item')].map(item => ({
+      item, text: (heading + ' ' + item.querySelector('.catalogue-item-heading').textContent + ' ' +
+        item.querySelector('.catalogue-item-copy > p')?.textContent).toLowerCase()
+    }));
+    return { section, items, lists: [...section.querySelectorAll('.catalogue-items')] };
+  });
+  function update() {
+    const words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let count = 0;
+    for (const { section, items, lists } of sections) {
+      const relevant = !category.value || category.value === section.id;
+      let visible = 0;
+      for (const { item, text } of items) {
+        item.hidden = !relevant || !words.every(word => text.includes(word));
+        if (!item.hidden) visible++;
+      }
+      for (const list of lists) {
+        list.hidden = !list.querySelector('li:not([hidden])');
+        if (list.previousElementSibling?.matches('.catalogue-subheading')) list.previousElementSibling.hidden = list.hidden;
+      }
+      section.hidden = !visible;
+      count += visible;
+    }
+    status.textContent = count === 0 ? 'No matches. Try another name or category.'
+      : words.length ? count + (count === 1 ? ' item found' : ' items found') : '';
+    reset.hidden = count > 0;
+    if (document.getElementById('menu-prices').getBoundingClientRect().top < 0) {
+      tools.parentElement.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+  }
+  function clear() {
+    category.value = query.value = '';
+    update();
+  }
+  query.addEventListener('input', update);
+  category.addEventListener('change', update);
+  reset.addEventListener('click', () => { clear(); query.focus(); });
+  window.addEventListener('hashchange', () => {
+    const target = sections.find(({section}) => '#' + section.id === location.hash);
+    if (target) { clear(); target.section.scrollIntoView(); }
+  });
+  links.hidden = true;
+  tools.hidden = false;
+  if (query.value || category.value) update();
+})();

@@ -13,19 +13,15 @@ body button.statistics-preferences{min-height:44px;padding:9px 0}
 
 .statistics-notice { border-radius:14px; }
 .statistics-actions button {border-radius:8px;}
-@media(max-width:900px){
- .statistics-notice.statistics-inline {position:relative;right:auto;bottom:auto;z-index:1;width:auto;margin:12px auto;padding:12px 14px;background:#fffcf7;border:1px solid #d8cebf;box-shadow:none;}
- .statistics-notice.statistics-inline strong {padding-right:112px;line-height:24px;}
- .statistics-notice.statistics-inline a {position:absolute;right:12px;top:2px;margin:0;min-height:44px;display:flex;align-items:center;}
- .statistics-notice.statistics-inline .statistics-close { display:none; }
- .statistics-notice.statistics-inline p {font-size:13px!important;line-height:1.45!important;margin-bottom:10px!important;}
- .statistics-notice.statistics-inline button {padding:8px 3px;}
- .booking-grid:has(.statistics-inline:not([hidden])) { row-gap:10px; }
- .booking-grid .statistics-notice.statistics-inline{width:100%;max-width:100%;}
-}
-
-.booking-copy .statistics-notice.statistics-inline { position:relative; inset:auto; z-index:1; margin:14px 0 0; width:100%; max-width:100%; box-shadow:none; }
-@media(max-width:355px) {
- .statistics-notice.statistics-inline strong {font-size:13px;padding-right:90px;}
- .statistics-notice.statistics-inline a {font-size:11px;}
+/* An inline opt-in, clear of the first screen and sticky navigation. */
+.statistics-notice.statistics-inline {position:relative;inset:auto;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px 20px;flex-wrap:wrap;padding:10px 16px;background:#f9f4eb;box-shadow:none;width:100%;max-width:none;margin:0;border:0;border-radius:0;border-block:1px solid #dfd5c4;}
+.statistics-inline strong,.statistics-inline .statistics-close {display:none;}
+.statistics-notice.statistics-inline p {font-size:14px!important;margin:0!important;line-height:1.5!important;}
+.statistics-notice.statistics-inline a {display:flex;align-items:center;min-height:44px;margin:0;}
+.statistics-inline .statistics-actions {flex-wrap:nowrap;}
+.statistics-inline .statistics-actions button {min-width:94px;}
+@media(max-width:660px){
+ .statistics-notice.statistics-inline {gap:4px 12px;padding:13px 10px;}
+ .statistics-notice.statistics-inline p {text-align:center;flex-basis:100%;font-size:13px!important;}
+ .statistics-inline .statistics-actions button {min-width:78px;}
 }

@@ -517,3 +517,173 @@
 .booking-nearby button:hover, .booking-nearby button:focus-visible { color: #fff; background: #30243a; }
 #booking-retry-times { min-height: 44px; }
 #booking-help-offline a { color: #51345c; text-decoration: underline; }
+
+/* The website and app share a plum selection state and use the same game symbols. */
+#book #booking-activity-field,
+#book .booking-visit-grid > .field:has(#booking-date) { grid-column: 1 / -1; }
+#book .booking-visit-grid > .field { position: relative; align-content: start; gap: 7px; }
+#book .booking-visit-grid label, #book .booking-day-question {
+  color: var(--cafe-ink);
+  font: 700 14px/1.45 var(--cafe-sans);
+  margin: 0;
+}
+#book select.booking-card-source {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.booking-activities, .booking-days {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.booking-activities button, .booking-days button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #fff;
+  border: 1px solid #c2b7c8;
+  border-radius: 11px;
+  padding: 10px;
+  min-height: 58px;
+  min-width: 0;
+  text-align: left;
+  font: 700 14px/1.35 var(--cafe-sans);
+  color: var(--cafe-ink);
+  cursor: pointer;
+  scroll-margin: 105px 0;
+}
+.booking-activities svg {
+  flex: none;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.booking-activities small {
+  display: block;
+  margin-top: 2px;
+  color: #594e60;
+  font: 500 12px/1.32 var(--cafe-sans);
+}
+.booking-days { grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); gap: 6px; }
+.booking-days button {
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 1px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.booking-days strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.booking-date-entry {
+  display: grid;
+  align-items: center;
+  grid-template-columns: max-content minmax(0,1fr);
+  gap: 10px;
+}
+#book .booking-date-entry label { color: #594e60; font-weight: 500; }
+#book .booking-date-entry #booking-date { min-width: 0; height: 46px; }
+#book .booking-planner :is(select,input,textarea) { scroll-margin-block: 104px; border-radius: 10px; }
+#book .booking-planner select:disabled { color: #665c6c; background-color: #f6f3ef; opacity: 1; }
+@media (hover:hover) {
+  .booking-activities button:hover, .booking-days button:hover { border-color: var(--cafe-plum); background: #f8f5fa; }
+}
+.booking-activities [aria-pressed="true"] {
+  border-color: var(--cafe-plum);
+  box-shadow: inset 0 0 0 1px var(--cafe-plum);
+  background: var(--cafe-plum-light);
+}
+.booking-days [aria-pressed="true"] {
+  background: var(--cafe-plum);
+  border-color: var(--cafe-plum);
+  color: #fffdf9;
+}
+#book .booking-activities button:focus-visible,
+#book .booking-days button:focus-visible { outline: 3px solid #986823; outline-offset: 2px; }
+#book .booking-step-label { color: #755827; font-size: 11px; }
+#book .booking-planner .form-note, #book .booking-field-hint { color: #5b5250; font-size: 13px; }
+#book .booking-planner .btn { font-size: 15px; border-radius: 10px; }
+#book .booking-edit-button { min-height: 44px; font-size: 14px; }
+#book .planner-panel {
+  padding: 16px;
+  border: 0;
+  background: #f5efe7;
+  border-radius: 12px;
+}
+#book #booking-live-actions .actions { margin-top: 12px; display: grid; gap: 10px; }
+#book #booking-activity-summary:not(:empty) {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--cafe-ink);
+  font-size: 15px;
+}
+#book #booking-plan-details { color: #594d49; font-size: 14px; }
+#book #booking-price-note.booking-online-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px 12px;
+  margin-top: 4px;
+}
+#book #booking-estimate-label, #book #booking-price-note.booking-online-total {
+  font: 600 14px/1.4 var(--cafe-sans);
+  color: #493f48;
+}
+#book #booking-estimate-amount, #book .booking-online-total strong {
+  font: 700 18px/1.4 var(--cafe-sans);
+  color: var(--cafe-ink);
+  font-variant-numeric: tabular-nums;
+}
+#book #booking-payment-terms { margin: 0; }
+#book #booking-pay-now { background: #e3be68; color: #24182b; }
+#book #booking-pay-now:hover { background: #edce83; }
+#book #booking-time-status[data-ready] { color: #335d47; }
+#book .booking-help summary { list-style: none; display: flex; align-items: center; gap: 10px; }
+#book .booking-help summary::-webkit-details-marker { display: none; }
+#book .booking-help summary::after { content: "+"; margin-left: auto; font-size: 19px; line-height: 1; }
+#book .booking-help[open] summary::after { content: "−"; }
+#book .booking-copy .booking-calendar { margin: 14px 0 0; border-radius: 14px; }
+#book .booking-calendar-day { min-height: 44px; }
+#book .booking-calendar-status { font-size: 13px; }
+@media (min-width: 901px) {
+  #book.booking-section { padding-block: 42px; }
+  #book .booking-copy h1, #book .booking-copy h2 { font-size: clamp(46px,4.5vw,62px); margin-bottom: 12px; }
+  #book .booking-copy .booking-rates { margin: 12px 0; }
+  #book .booking-rate strong { font-size: 38px; }
+  #book .booking-help { margin-top: 10px; }
+  #book .booking-help summary { font-size: 14px; }
+}
+@media (max-width: 900px) {
+  #book #booking-calendar { display: none !important; }
+  #book .booking-step-label { margin-bottom: 10px; }
+  #book .booking-visit-grid { row-gap: 14px; }
+  #book .booking-rate p { margin: 0; }
+}
+@media (max-width: 460px), (min-width: 901px) and (max-width: 1010px) {
+  .booking-activities button { padding: 8px; gap: 6px; font-size: 13px; }
+  .booking-activities svg { width: 18px; height: 18px; }
+}
+@media (max-width: 369px) {
+  .booking-activities svg { display: none; }
+  .booking-activities button { justify-content: center; text-align: center; }
+  .booking-days button { font-size: 11px; }
+  .booking-date-entry { gap: 6px; }
+  #book .booking-date-entry label { font-size: 13px; }
+}
+@media (max-width: 308px) {
+  .booking-activities, .booking-date-entry { grid-template-columns: minmax(0,1fr); }
+}

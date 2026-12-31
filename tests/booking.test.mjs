@@ -156,3 +156,39 @@ test('a failed one-hour search does not hide longer visits or show the wrong fre
   assert.equal(posts(fixture).length, 0);
   assert.deepEqual(fixture.errors, []);
 });
+
+for (const page of ['index.html', 'booking.html']) {
+  test(page + ': game cards and date shortcuts use the same capacity, quote and selected date as the form', async t => {
+    const fixture = await createDomHarness({ page, config: {maxDate: '2026-12-18'} });
+    t.after(() => fixture.close());
+    const doc = fixture.window.document;
+    const pool = doc.querySelector('[data-activity="pool"]');
+    assert.match(pool.textContent, /Up to 2 guests/);
+    pool.click();
+    assert.equal(fixture.element('booking-activity').value, 'pool');
+    assert.equal(fixture.element('booking-size').value, '2');
+    assert.equal(pool.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual([...doc.querySelectorAll('[data-visit-day]')].map(b => b.dataset.visitDay),
+      ['2026-12-14', '2026-12-16', '2026-12-17', '2026-12-18']);
+    const friday = doc.querySelector('[data-visit-day="2026-12-18"]');
+    friday.click();
+    await flush();
+    assert.equal(fixture.element('booking-date').value, '2026-12-18');
+    assert.equal(friday.getAttribute('aria-pressed'), 'true');
+    assert.equal(availability(fixture).length, 3);
+    for (const request of availability(fixture)) {
+      const params = new URL(request.url).searchParams;
+      assert.deepEqual([params.get('activity'), params.get('partySize'), params.get('date')], ['pool', '2', '2026-12-18']);
+    }
+    await fixture.change('booking-time','19:00');
+    await fixture.change('booking-duration','2 hours');
+    assert.equal(fixture.element('booking-estimate-amount').textContent, '£16.00');
+    assert.match(fixture.element('booking-price-note').textContent, /£14\.40/);
+    await fixture.change('booking-date','2026-12-17');
+    assert.equal(friday.getAttribute('aria-pressed'), 'false');
+    assert.equal(fixture.element('booking-duration').value, '');
+    assert.doesNotMatch(fixture.element('booking-price-note').textContent, /£/);
+    assert.equal(posts(fixture).length, 0);
+    assert.deepEqual(fixture.errors, []);
+  });
+}

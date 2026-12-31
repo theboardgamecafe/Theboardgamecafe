@@ -29,22 +29,24 @@
   const init=()=>{
     notice=document.createElement('aside');notice.className='statistics-notice';notice.setAttribute('aria-label','Cookie settings');
     const title=document.createElement('strong');title.textContent='Cookie settings';
-    const text=document.createElement('p');text.textContent='Optional cookies count views and taps. Change your choice any time.';
+    const text=document.createElement('p');text.textContent='Allow optional cookies to count views and taps?';
     const actions=document.createElement('div');actions.className='statistics-actions';
-    const allow=document.createElement('button');allow.type='button';allow.textContent='Allow cookies';allow.addEventListener('click',()=>updateChoice('on'));
-    const off=document.createElement('button');off.type='button';off.textContent='Reject optional';off.addEventListener('click',()=>updateChoice('off'));
+    const allow=document.createElement('button');allow.type='button';allow.textContent='Allow';allow.addEventListener('click',()=>updateChoice('on'));
+    const off=document.createElement('button');off.type='button';off.textContent='Decline';off.addEventListener('click',()=>updateChoice('off'));
     const privacy=document.createElement('a');privacy.href='/privacy.html#website-statistics';privacy.textContent='Cookie details';
     const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='statistics-close';dismiss.textContent='Close';dismiss.setAttribute('aria-label','Close cookie settings');dismiss.addEventListener('click',()=>{notice.hidden=true;preferenceButton?.focus({preventScroll:true});});
     actions.append(allow,off);notice.append(title,text,actions,privacy,dismiss);
-    const anchor=(document.getElementById('account-features') && document.querySelector('main .hero')) || document.querySelector('main .mo-marquee,main .catalogue-hero,main .hero-premium,main .booking-copy,main #offers-signup');
-    if(anchor && site==='cafe') {
+    // Keep booking, food choices and the bottom tabs clear. Nothing optional runs before a choice.
+    const main = document.querySelector('main');
+    const anchor = document.querySelector('main .discover-cafe') || document.querySelector('main .booking-section, main .catalogue-hero, main .hero');
+    if (site === 'cafe' && main) {
       notice.classList.add('statistics-inline');
-      if (anchor.classList.contains('booking-copy')) anchor.append(notice);
-      else anchor.after(notice);
-    }else document.body.append(notice);
+      if (anchor) anchor.after(notice);
+      else main.append(notice);
+    } else document.body.append(notice);
     const footer=document.querySelector('.footerlinks')||document.querySelector('.footer-links')||document.querySelector('.site-footer .wrap,footer .wrap')||document.querySelector('footer');
     preferenceButton=document.createElement('button');preferenceButton.type='button';preferenceButton.className='statistics-preferences';preferenceButton.textContent='Cookie settings';preferenceButton.setAttribute('aria-label', `Cookie settings (optional statistics ${enabled()?'on':'off'})`);
-    preferenceButton.addEventListener('click',()=>{notice.classList.remove('statistics-inline');notice.hidden=false;(browserOptOut()?off:allow).focus();});
+    preferenceButton.addEventListener('click',()=>{document.body.append(notice);notice.classList.remove('statistics-inline');notice.hidden=false;(browserOptOut()?off:allow).focus();});
     footer?.append(preferenceButton);
     if(browserOptOut()){allow.disabled=true;text.textContent='Your browser has requested privacy protection. Optional site statistics are off.';}
     notice.hidden=known||browserOptOut();view();
