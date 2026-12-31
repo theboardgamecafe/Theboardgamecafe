@@ -38,7 +38,7 @@
     actions.append(allow,off);notice.append(title,text,actions,privacy,dismiss);
     // Keep booking, food choices and the bottom tabs clear. Nothing optional runs before a choice.
     const main = document.querySelector('main');
-    const anchor = document.querySelector('main .discover-cafe') || document.querySelector('main .booking-section, main .catalogue-hero, main .hero');
+    const anchor = document.querySelector('main .discover-cafe, main #menu-prices') || document.querySelector('main .booking-section, main .hero');
     if (site === 'cafe' && main) {
       notice.classList.add('statistics-inline');
       if (anchor) anchor.after(notice);

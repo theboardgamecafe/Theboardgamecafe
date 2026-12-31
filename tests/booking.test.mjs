@@ -192,3 +192,38 @@ for (const page of ['index.html', 'booking.html']) {
     assert.deepEqual(fixture.errors, []);
   });
 }
+
+for (const page of ['index.html', 'booking.html']) {
+  test(page + ': matching bookings require a separate, deliberate choice without changing the request ID', async t => {
+    const f = await createDomHarness({ page });
+    t.after(() => f.close());
+    await f.choose('2026-12-18', '19:00', '2 hours');
+    f.details();
+    const send = f.window.fetch;
+    const requests = [];
+    f.window.fetch = (url, options) => {
+      if (options.method === 'POST' && new URL(url).pathname === '/api/bookings') {
+        const body = JSON.parse(options.body);
+        requests.push(body);
+        if (body.additionalTableToken !== 'test-acknowledgement') {
+          return Promise.resolve({ ok: false, status: 409, json: async () => ({
+            error: 'Check for a duplicate', code: 'matching_booking', additionalTableToken: 'test-acknowledgement'
+          }) });
+        }
+      }
+      return send(url, options);
+    };
+    await f.click('booking-pay-now');
+    assert.equal(f.element('booking-duplicate').hidden, false);
+    assert.equal(f.element('booking-live-actions').hidden, true);
+    await f.click('duplicate-back');
+    assert.equal(requests.length, 1);
+    assert.equal(f.element('booking-live-actions').hidden, false);
+    await f.click('booking-pay-now');
+    await f.click('duplicate-continue');
+    assert.equal(requests.length, 3);
+    assert.deepEqual(requests[2], { ...requests[0], additionalTableToken: 'test-acknowledgement' });
+    assert.equal(f.element('booking-duplicate').hidden, true);
+    assert.deepEqual(f.errors, []);
+  });
+}
