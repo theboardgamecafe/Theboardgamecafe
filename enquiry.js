@@ -166,5 +166,15 @@ form.addEventListener("submit",async e=>{
   }
 });
 updateFormState();
+if(selectedEnquiryType()==="Group booking"){
+  const params=new URLSearchParams(location.search);
+  const players=params.get("players");
+  const game=params.get("game")?.trim();
+  const size=document.getElementById("size");
+  if(size&&!size.value&&/^[1-9]\d{0,2}$/.test(players)) size.value=players;
+  if(!message.value&&game&&/^[\p{L}\p{N}][\p{L}\p{N} ’'&.,:!?()+/–-]{0,79}$/u.test(game)){
+    message.value="We’d like to play "+game+".";
+  }
+}
 
 })();

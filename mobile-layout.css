@@ -137,3 +137,45 @@
   .trust-item strong { font-size: 16px; }
   .booking-calendar { padding: 8px; }
 }
+
+/* Put the booking decision ahead of secondary links. */
+.hero-premium-bg img { object-position: 50% 43%; filter: none; }
+.hero-premium-overlay { background: linear-gradient(90deg,#211627 0%,rgba(34,21,42,.91) 24%,rgba(34,21,42,.67) 46%,rgba(34,21,42,.08) 78%); }
+.hero-premium-copy { max-width: 610px; }
+.hero-premium h1 { line-height: 1.01; margin: 16px 0 20px; }
+.hero-premium p.hero-rate { color:#fffaf3; line-height:1.45; font-size:16px; margin:0; }
+.hero-rate strong { display:block; color:#f6d586; font-size:1.15em; }
+.hero-rate span { display:block; margin-top:3px; font-variant-numeric:tabular-nums; }
+.hero-premium .actions { margin-top:20px; }
+.hero-premium .actions .btn { min-height:48px; letter-spacing:0; text-transform:none; font-size:15px; }
+.hero-premium .actions + p { max-width: 510px; color:#fbf6ed; line-height:1.6; }
+.hero-proof {align-items:center;}
+.hero-premium .visit-shortcuts { margin-top:12px; }
+@media(max-width:900px){
+ .hero-premium-overlay {background:linear-gradient(92deg,rgba(29,17,37,.92),rgba(29,17,37,.55) 68%,rgba(29,17,37,.26)),linear-gradient(0deg,rgba(29,17,37,.85),transparent 64%);}
+ .hero-premium .actions + p { font-size:14px; }
+ .hero-premium .hero-proof { gap:4px 14px; }
+ .hero-proof span:last-child {display:none;}
+ .hero-premium h1 {font-size:clamp(42px,12vw,66px);margin:14px 0 17px;}
+ .hero-premium p.hero-rate { font-size:14px; }
+ .hero-premium .actions .btn {font-size:14px;}
+}
+@media(max-width:540px){
+ .hero-premium .actions {grid-template-columns:1.1fr 1fr; margin-top:16px;}
+ .hero-premium .actions .btn {min-height:48px;padding:8px 4px; font-size:13px;}
+ .hero-premium .hero-proof {margin-top:7px;}
+ .hero-premium-content {padding:25px 0 16px;}
+ .hero-premium .eyebrow { font-size:10px; }
+ .hero-premium .hero-proof span {display:none;}
+ .hero-premium .hero-proof a {display:inline-flex;align-items:center;min-height:40px;}
+ .hero-premium .actions + p { margin-top:14px; font-size:13px; }
+}
+
+.hero-premium .hero-rate span {text-wrap:balance;}
+@media(max-width:900px) {
+  .hero-premium-overlay { background:linear-gradient(92deg,rgba(29,17,37,.95),rgba(29,17,37,.64) 70%,rgba(29,17,37,.4)),linear-gradient(0deg,rgba(29,17,37,.92),transparent 74%); }
+}
+@media(max-width:360px) {
+  .hero-premium .actions .btn {font-size:12px;}
+  .hero-premium .hero-rate span {max-width:245px;}
+}

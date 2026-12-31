@@ -42,17 +42,43 @@ const hours={0:[14,23],1:[19,24],2:null,3:[19,24],4:[19,24],5:[19,26],6:[16,26]}
 const tableHour=8;
 let maxTableRequestGuests=6;
 
-/* Live bookings. When data-booking-api is set on the form and that booking server answers, the planner
-   shows real availability, the total price and how many tables are free, and the table is confirmed
-   straight away. If the server is not set or cannot be reached, this stays a booking request. */
+/* Live bookings. A reservation is confirmed when the café accepts it or the card payment succeeds.
+   Without a booking configuration the form stays a booking request. */
 const apiBase=(form.dataset.bookingApi||"").trim().replace(/\/$/,"");
-const live={on:false,config:null,slots:new Map(),request:0,key:null,busy:false};
+const live={on:false,pending:Boolean(apiBase),config:null,slots:new Map(),request:0,key:null,busy:false};
 const activityField=document.getElementById("booking-activity-field");
 const activitySelect=document.getElementById("booking-activity");
 const liveActions=document.getElementById("booking-live-actions");
 const payLaterButton=document.getElementById("booking-pay-later");
 const payNowButton=document.getElementById("booking-pay-now");
 const pounds=new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP"});
+const refundDeadline=new Intl.DateTimeFormat("en-GB",{
+  timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZoneName:"short"
+});
+const paymentTerms=document.createElement("p");
+paymentTerms.id="booking-payment-terms";
+paymentTerms.className="form-note";
+paymentTerms.setAttribute("aria-live","polite");
+liveActions.prepend(paymentTerms);
+const availabilityIssue=document.createElement("div");
+availabilityIssue.hidden=true;
+const issueText=document.createElement("p");
+issueText.className="booking-status";
+issueText.setAttribute("role","status");
+const retryButton=document.createElement("button");
+retryButton.type="button";
+retryButton.id="booking-retry-times";
+retryButton.className="booking-edit-button";
+retryButton.textContent="Check availability again";
+retryButton.addEventListener("click",()=>void refreshLiveTimes(true));
+availabilityIssue.append(issueText,retryButton);
+visitDetails.append(availabilityIssue);
+const nearby=document.createElement("div");
+nearby.className="booking-nearby";
+nearby.tabIndex=-1;
+nearby.hidden=true;
+visitDetails.append(nearby);
+let deadlineTimer;
 let bookingCalendar;
 async function liveFetch(path,body){
   const response=await fetch(apiBase+path,{
@@ -72,15 +98,23 @@ async function liveFetch(path,body){
 function liveSlot(){return live.slots.get(timeSelect.selectedOptions[0]?.dataset.start||"")}
 function liveQuote(){return liveSlot()?.durations.get(Number.parseInt(durationSelect.value,10))}
 function liveGuestLimit(){
-  return live.config?.activities?.find(activity=>activity.id===activitySelect.value)?.maxPartySize||4;
+  const defaultLimit=["pool","carrom"].includes(activitySelect.value)?2:4;
+  return live.config?.activities?.find(activity=>activity.id===activitySelect.value)?.maxPartySize||defaultLimit;
 }
-const game=new URLSearchParams(location.search).get("game")?.trim();
-if(game && /^[\p{L}\p{N}][\p{L}\p{N} ’'&.,:!?()+/–-]{0,79}$/u.test(game)){
-  const gameInput=document.getElementById("booking-game");
+const queryParams=new URLSearchParams(location.search);
+const requestedPlayers=queryParams.get("players");
+const players=/^[1-9]\d{0,2}$/.test(requestedPlayers)?Number(requestedPlayers):0;
+const gameInput=document.getElementById("booking-game");
+const groupLink=document.querySelector(".booking-small-note a");
+const game=queryParams.get("game")?.trim();
+if(game&&/^[\p{L}\p{N}][\p{L}\p{N} ’'&.,:!?()+/–-]{0,79}$/u.test(game)){
   gameInput.value=game.toLowerCase()==="catan"?"Catan":game;
-  gameInput.disabled=false;
-  document.getElementById("booking-game-field").hidden=false;
 }
+const preferredGame=gameInput.value;
+const initialActivity=/pool/i.test(preferredGame)?"pool":/carrom/i.test(preferredGame)?"carrom"
+  :/ps5|playstation|fc ?27|ea sports|gta|ufc/i.test(preferredGame)?"ps5":"board-games";
+activitySelect.value=initialActivity;
+if(players) sizeInput.name="Players";
 function ukNow(){
   const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
   const value=Object.fromEntries(parts.filter(p=>p.type!=="literal").map(p=>[p.type,Number(p.value)]));
@@ -112,11 +146,56 @@ function availableStartHours(selected,now){
   }
   return starts;
 }
-// The form does not ask how many are coming. A table is booked for as many as it seats: four, or two for pool and
-// carrom. Bigger groups are pointed to an enquiry by the note under the times.
+// The game finder knows the player count. Direct bookings still reserve a whole table.
 function syncSeats(){
-  maxTableRequestGuests=live.on?liveGuestLimit():4;
-  sizeInput.value=String(maxTableRequestGuests);
+  maxTableRequestGuests=liveGuestLimit();
+  sizeInput.value=String(players||maxTableRequestGuests);
+  const hint=document.getElementById("booking-duration-hint");
+  if(hint) hint.hidden=activitySelect.value!=="board-games";
+  const original=activitySelect.value===initialActivity;
+  gameInput.disabled=!original||!preferredGame;
+  document.getElementById("booking-game-field").hidden=gameInput.disabled;
+  if(groupLink){
+    const note=groupLink.parentElement;
+    const cap="Up to "+maxTableRequestGuests+" guests per "+(activitySelect.value==="ps5"?"booth":"table")+". ";
+    if(note.firstChild.nodeType===Node.TEXT_NODE) note.firstChild.textContent=cap;
+    groupLink.textContent="Plan a larger visit";
+    groupLink.href="group-bookings.html";
+  }
+}
+function showGroupRoute(groupVisit){
+  groupRoute.hidden=!groupVisit;
+  plan.hidden=groupVisit;
+  for(const field of [dateInput,timeSelect,durationSelect]) field.closest(".field").hidden=groupVisit;
+  if(bookingCalendar) document.getElementById("booking-calendar").hidden=groupVisit;
+  if(!groupVisit) return;
+  const title=activitySelect.selectedOptions[0].textContent;
+  const selectedGame=gameInput.disabled?title:gameInput.value.trim()||title;
+  const params=new URLSearchParams({type:"group",game:selectedGame,players:String(players)});
+  groupRoute.querySelector("p").textContent=selectedGame+" for "+players+" players. Each "+
+    (activitySelect.value==="ps5"?"booth":"table")+" seats up to "+maxTableRequestGuests+". Ask us about your group before booking.";
+  groupRoute.querySelector("a").href="contact.html?"+params+"#enquiry-form";
+  if(groupLink) groupLink.href=groupRoute.querySelector("a").href;
+}
+function showPaymentTerms(quote){
+  clearTimeout(deadlineTimer);
+  paymentTerms.replaceChildren();
+  if(!quote||!reviewing) return;
+  const venue=document.createElement("strong");
+  venue.textContent="Pay at the café";
+  paymentTerms.append(venue," · Cancel free any time before your start.");
+  if(!live.prepay) return;
+  const cutoff=Date.parse(quote.freeCancellationUntil);
+  const remaining=cutoff-Date.now();
+  const late=quote.freeCancellationAvailable===false||remaining<0;
+  const rule=late?"Less than 24 hours to go. A refund is not guaranteed."
+    :Number.isFinite(cutoff)?"Cancel by "+refundDeadline.format(cutoff)+" for a full refund."
+    :"Cancel at least 24 hours before your start for a full refund.";
+  const card=document.createElement("strong");
+  card.textContent="Pay now";
+  paymentTerms.append(document.createElement("br"),card," · Confirmed after successful payment. "+rule);
+  // Keep the notice accurate if the guest is filling in details as the deadline passes.
+  if(!late&&remaining>=0&&remaining<2147483000) deadlineTimer=setTimeout(()=>showPaymentTerms(quote),remaining+1);
 }
 function updatePlan(){
   if(live.done) return;
@@ -125,23 +204,25 @@ function updatePlan(){
   const groupVisit=partySize>maxTableRequestGuests;
   if(groupVisit) reviewing=false;
   const busy=form.getAttribute("aria-busy")==="true";
-  groupRoute.hidden=!groupVisit;
-  visitDetails.hidden=reviewing;
+  showGroupRoute(groupVisit);
+  visitDetails.hidden=reviewing||(groupVisit&&!live.on);
   contactDetails.hidden=!reviewing;
   contactDetails.disabled=!reviewing;
   requestActions.hidden=!reviewing||live.on;
   liveActions.hidden=!reviewing||!live.on;
   reviewActions.hidden=reviewing||groupVisit;
   editActions.hidden=!reviewing;
-  reviewButton.disabled=busy;
-  editButton.disabled=busy;
+  reviewButton.disabled=busy||live.pending;
+  editButton.disabled=busy||live.busy;
   estimateRow.hidden=groupVisit;
   priceNote.hidden=groupVisit||!priceNote.textContent;
   seatingNote.hidden=partySize<5||groupVisit;
-  stepLabel.textContent=reviewing?"Step 2 of 2 · Your details":"Step 1 of 2 · Your visit";
+  stepLabel.textContent=groupVisit?"Group enquiry":reviewing?"Step 2 of 2 · Your details":"Step 1 of 2 · Your visit";
   submitBtn.disabled=!reviewing||groupVisit||!partySize||!timeSelect.value||!durationSelect.value||busy;
 
   const details=[];
+  if(players&&!gameInput.disabled&&gameInput.value.trim()) details.push(gameInput.value.trim());
+  if(players) details.push(players+(players===1?" player":" players"));
   // The picker selects a service night; the visit itself can start on the following calendar day.
   const visitDate=(live.on?londonDay(liveSlot()?.start):arrivalDateInput.value)||dateInput.value;
   if(visitDate) details.push(formatVisitDate(visitDate));
@@ -161,7 +242,8 @@ function updatePlan(){
     payLaterButton.textContent=quote?"Book now · pay "+pounds.format(quote.base/100)+" at the café":"Book now and pay at the café";
     const prepay=quote&&live.prepay&&quote.amount<quote.base;
     payNowButton.hidden=!live.prepay;
-    payNowButton.textContent=prepay?"Pay now · "+pounds.format(quote.amount/100)+" (save "+pounds.format((quote.base-quote.amount)/100)+")":"Pay now";
+    payNowButton.textContent=quote?"Pay now · "+pounds.format(quote.amount/100)+(prepay?" (save "+pounds.format((quote.base-quote.amount)/100)+")":""):"Pay now";
+    showPaymentTerms(quote);
     payLaterButton.disabled=payNowButton.disabled=!quote||busy||live.busy;
     return;
   }
@@ -173,6 +255,7 @@ function updatePlan(){
   estimateAmount.textContent=(duration==="4+ hours"?"From ":"")+"£"+total;
 }
 function reviewPlan(){
+  if(live.pending) return;
   if(sizeInput.valueAsNumber>maxTableRequestGuests){
     updatePlan();
     return;
@@ -241,6 +324,7 @@ function refreshDurations(){
 }
 function refreshLiveDurations(){
   arrivalDateInput.value="";
+  timeStatus.textContent="";
   const slot=liveSlot();
   if(!slot){resetDuration();return}
   arrivalDateInput.value=londonDay(slot.start);
@@ -252,8 +336,17 @@ function refreshLiveDurations(){
     durationSelect.appendChild(o);
   }
   durationSelect.disabled=false;
+  showTableCount();
+}
+function showTableCount(){
+  const slot=liveSlot();
+  if(!slot) return;
+  const quote=liveQuote();
   const arrivalNote=arrivalDateInput.value!==dateInput.value?" on "+formatVisitDate(arrivalDateInput.value):"";
-  timeStatus.textContent=(slot.free===1?"Last table free":slot.free+" tables free")+" at "+slot.label+arrivalNote+".";
+  const arrival=slot.label+arrivalNote;
+  timeStatus.textContent=quote
+    ?quote.free+(quote.free===1?" table":" tables")+" free at "+arrival+" for "+durationSelect.value+"."
+    :arrivalNote?"Arrival at "+arrival+".":"";
 }
 // Availability is grouped by service night. Customer summaries use the actual arrival date in London.
 const londonCalendar=new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"Europe/London"});
@@ -275,9 +368,43 @@ function timeList(late){
   return group;
 }
 function plainTime(label){return String(label==null?"":label).replace(/\s*·\s*next day\s*$/i,"");}
+// Offer up to two verified starts within two hours, without changing the guest's choice for them.
+function showNearby(slots,previous,duration){
+  const length=Number.parseInt(duration,10);
+  const distance=slot=>Math.abs(Date.parse(slot.start)-Date.parse(previous));
+  const suggestions=slots.filter(slot=>slot.start!==previous&&slot.durations.has(length)&&distance(slot)<=7200000)
+    .sort((a,b)=>distance(a)-distance(b)).slice(0,2);
+  if(!suggestions.length) return;
+  const prompt=document.createElement("p");
+  prompt.textContent="Other times for "+duration;
+  nearby.replaceChildren(prompt);
+  for(const slot of suggestions){
+    const option=[...timeSelect.options].find(item=>item.dataset.start===slot.start);
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=option.textContent;
+    button.addEventListener("click",()=>{
+      option.selected=true;
+      refreshLiveDurations();
+      durationSelect.value=duration;
+      showTableCount();
+      nearby.hidden=true;
+      statusEl.textContent="";
+      updatePlan();
+      reviewButton.focus();
+    });
+    nearby.append(button);
+  }
+  nearby.hidden=false;
+}
 // Ask the booking server which start times still have a free table, for one, two and three hours.
-async function refreshLiveTimes(){
+async function refreshLiveTimes(retry=false,conflict=false){
   const serial=++live.request;
+  const previousStart=retry&&liveSlot()?.start;
+  const previousDuration=durationSelect.value;
+  nearby.hidden=true;
+  if(!conflict) statusEl.textContent="";
+  availabilityIssue.hidden=true;
   live.slots=new Map();
   live.key=null;
   arrivalDateInput.value="";
@@ -303,44 +430,77 @@ async function refreshLiveTimes(){
   }
   timeSelect.innerHTML='<option value="">Checking tables…</option>';
   timeStatus.textContent="Checking which tables are free…";
+  updatePlan();
   const query="date="+encodeURIComponent(dateInput.value)+"&partySize="+partySize+"&activity="+encodeURIComponent(activitySelect.value);
-  const answers=await Promise.allSettled([1,2,3].map(length=>liveFetch("/api/availability?"+query+"&duration="+length)));
+  const answers=await Promise.allSettled([1,2,3].map(async length=>{
+    const result=await liveFetch("/api/availability?"+query+"&duration="+length);
+    if(!Array.isArray(result.slots)||!Number.isSafeInteger(result.amount)||!Number.isSafeInteger(result.baseAmount??result.amount)
+      ||result.slots.some(slot=>!Number.isFinite(Date.parse(slot?.start))||!slot.label||!Number.isInteger(slot.tablesFree)||slot.tablesFree<1)){
+      throw new Error("Incomplete availability");
+    }
+    return result;
+  }));
   if(serial!==live.request) return;
-  const failed=answers.find(answer=>answer.status==="rejected");
-  if(answers.every(answer=>answer.status==="rejected")){
-    timeSelect.innerHTML='<option value="">Times unavailable</option>';
-    timeStatus.textContent=failed.reason.status===400?failed.reason.message:"We couldn’t check availability just now. Please try again or call 07768 489048.";
-    return;
-  }
+  const missing=[];
   answers.forEach((answer,index)=>{
-    if(answer.status!=="fulfilled") return;
+    if(answer.status!=="fulfilled"){
+      missing.push(index+1);
+      return;
+    }
     const result=answer.value;
-    for(const slot of result.slots||[]){
-      const entry=live.slots.get(slot.start)||{start:slot.start,label:plainTime(slot.label),free:slot.tablesFree,durations:new Map()};
-      entry.durations.set(index+1,{amount:result.amount,base:result.baseAmount??result.amount});
-      if(index===0) entry.free=slot.tablesFree;
+    for(const slot of result.slots){
+      const entry=live.slots.get(slot.start)||{start:slot.start,label:plainTime(slot.label),durations:new Map()};
+      entry.durations.set(index+1,{
+        amount:result.amount,base:result.baseAmount??result.amount,free:slot.tablesFree,
+        freeCancellationUntil:slot.freeCancellationUntil,freeCancellationAvailable:slot.freeCancellationAvailable
+      });
       live.slots.set(slot.start,entry);
     }
   });
-  const slots=[...live.slots.values()].filter(slot=>slot.durations.has(1)).sort((a,b)=>a.start<b.start?-1:1);
-  timeSelect.innerHTML='<option value="">'+(slots.length?"Choose a time":"No tables free")+'</option>';
+  // A missing duration is unknown, not sold out. Keep the other verified lengths bookable.
+  const slots=[...live.slots.values()].sort((a,b)=>Date.parse(a.start)-Date.parse(b.start));
+  if(missing.length){
+    const error=answers[0].reason;
+    issueText.textContent=missing.length===answers.length
+      ?(error?.status===400?error.message:"We couldn’t check availability just now. Try again or call 07768 489048.")
+      :"We couldn’t check "+missing.join("- or ")+"-hour visits. Other results are shown where available.";
+    availabilityIssue.hidden=false;
+  }
+  timeSelect.innerHTML='<option value="">'+(slots.length?"Choose a time":missing.length?"Availability unknown":"No tables free")+'</option>';
   for(const slot of slots){
     const o=document.createElement("option");
     o.value=slot.label;
     o.dataset.start=slot.start;
     const nextDay=londonDay(slot.start)>dateInput.value;
-    o.textContent=slot.label+(nextDay?" · next day":"")+(slot.free?" · "+slot.free+" free":"");
+    o.textContent=slot.label+(nextDay?" · next day":"");
     timeList(nextDay).appendChild(o);
+    if(!conflict&&slot.start===previousStart) o.selected=true;
   }
   timeSelect.disabled=slots.length===0;
-  timeStatus.textContent=slots.length?"":"No tables are free on this date for your group. Please choose another date.";
+  timeStatus.textContent=slots.length||missing.length?"":"No tables are free on this date for your group. Please choose another date.";
+  if(liveSlot()){
+    refreshLiveDurations();
+    if(liveSlot().durations.has(Number.parseInt(previousDuration,10))) durationSelect.value=previousDuration;
+    showTableCount();
+  }
+  const length=Number.parseInt(previousDuration,10);
+  if(previousStart&&length&&!liveQuote()&&!missing.includes(length)){
+    showNearby(slots,previousStart,previousDuration);
+  }
   updatePlan();
+  if(retry) (!nearby.hidden?nearby:slots.length?timeSelect:missing.length?retryButton:dateInput).focus();
 }
 function refreshTimes(){
   if(live.on){void refreshLiveTimes();return}
+  syncSeats();
   arrivalDateInput.value="";
   timeSelect.innerHTML="";
   resetDuration();
+  if(players>maxTableRequestGuests){
+    timeSelect.disabled=true;
+    timeStatus.textContent="";
+    return;
+  }
   if(!dateInput.value){
     timeSelect.disabled=true;
     timeSelect.innerHTML='<option value="">Choose a date first</option>';
@@ -391,6 +551,8 @@ dateInput.addEventListener("change",()=>{
 });
 timeSelect.addEventListener("change",()=>{
   reviewing=false;
+  nearby.hidden=true;
+  statusEl.textContent="";
   refreshDurations();
   updatePlan();
 });
@@ -399,6 +561,7 @@ sizeInput.addEventListener("input",()=>{
   if(live.on) refreshTimes();
   updatePlan();
 });
+if(players) gameInput.addEventListener("change",updatePlan);
 activitySelect.addEventListener("change",()=>{
   reviewing=false;
   refreshTimes();
@@ -428,7 +591,7 @@ async function submitLive(payment){
     if(!document.getElementById(id).reportValidity()) return;
   }
   // These details belong to the saved booking and staff diary, not a separate browser-sent email.
-  const preferredGame=document.getElementById("booking-game").value.trim();
+  const preferredGame=gameInput.disabled?"":gameInput.value.trim();
   const notes=document.getElementById("booking-message").value.trim();
   if(preferredGame.length>120||notes.length>1000){
     statusEl.textContent="Keep your preferred game to 120 characters and booking notes to 1,000 characters.";
@@ -460,10 +623,10 @@ async function submitLive(payment){
     location.href=new URL(booking.checkoutUrl,apiBase+"/").href;
   }catch(error){
     statusEl.textContent=error.status===429?"Too many attempts. Please wait a moment and try again.":error.message;
-    if(error.status===409){
-      // Someone else has just taken that time, so show what is free now.
+    if(error.status===409&&/time is no longer available|arrival is too soon/i.test(error.message)){
+      // A timing conflict needs a fresh quote. Other 409s may concern an existing payment.
       reviewing=false;
-      refreshTimes();
+      void refreshLiveTimes(true,true);
     }
   }finally{
     live.busy=false;
@@ -474,6 +637,9 @@ payLaterButton.addEventListener("click",()=>void submitLive("venue"));
 payNowButton.addEventListener("click",()=>void submitLive("online"));
 durationSelect.addEventListener("change",()=>{
   reviewing=false;
+  nearby.hidden=true;
+  statusEl.textContent="";
+  if(live.on) showTableCount();
   updatePlan();
 });
 form.addEventListener("submit",async e=>{
@@ -520,6 +686,7 @@ form.addEventListener("submit",async e=>{
 refreshTimes();
 updatePlan();
 if(apiBase){
+  reviewActions.querySelector(".form-note")?.replaceChildren("Checking live booking options…");
   liveFetch("/api/config").then(config=>{
     if(!Array.isArray(config.activities)||config.payAtVenue!==true) return;
     live.on=true;
@@ -530,28 +697,41 @@ if(apiBase){
     bookingCalendar?.refresh();
     // Paying now by card appears only once the booking server says it takes card payments.
     live.prepay=config.features?.prepay===true||form.dataset.bookingPrepay==="test";
-    const wanted=(game||"").toLowerCase();
-    activitySelect.value=/pool/.test(wanted)?"pool":/carrom/.test(wanted)?"carrom":/ps5|playstation|fc ?27|ea sports|gta|ufc/.test(wanted)?"ps5":"board-games";
     activitySelect.disabled=false;
     activityField.hidden=false;
     document.querySelector(".booking-planner-intro")?.replaceChildren("Choose your visit details to see free tables and the total price.");
     const saving=Number.isInteger(config.prepayDiscountPercent)&&config.prepayDiscountPercent>0?" and save "+config.prepayDiscountPercent+"%":"";
+    const example=document.getElementById('table-example');
+    if(example && live.prepay && Number.isInteger(config.prepayDiscountPercent) && config.prepayDiscountPercent>0 && config.prepayDiscountPercent<100){
+      const paid=(1600-Math.round(16*config.prepayDiscountPercent))/100;
+      example.textContent="Four people, two hours. £16 or "+pounds.format(paid)+" prepaid";
+    }
     document.querySelector(".booking-intro")?.replaceChildren(live.prepay
-      ?"Choose a date and how long. Your table is confirmed straight away. Pay at the café, or pay now by card"+saving+"."
-      :"Choose a date and how long. Your table is confirmed straight away and you pay at the café.");
-    reviewActions.querySelector(".form-note")?.replaceChildren("Your table is confirmed as soon as you book.");
-    // With card payments on, say what paying now means before the guest chooses.
+      ?"Reserve now and pay at the café, or pay online"+saving+"."
+      :"Reserve your table now and pay at the café when you arrive.");
+    reviewActions.querySelector(".form-note")?.replaceChildren(live.prepay
+      ?"Choose to pay at the café and we’ll confirm when you book. Online bookings are confirmed after card payment."
+      :"We’ll confirm when you book. Pay at the café when you arrive.");
     const liveNote=document.getElementById("booking-live-note");
-    if(live.prepay&&liveNote?.firstChild) liveNote.firstChild.textContent="Pay now by card"+saving+", with a full refund if you cancel at least 24 hours before your start time. Or book now and pay at the café. By booking, you acknowledge our ";
+    if(liveNote?.firstChild) liveNote.firstChild.textContent="By booking, you acknowledge our ";
     reviewing=false;
     refreshTimes();
     updatePlan();
-  }).catch(()=>{});
+  }).catch(()=>{}).finally(()=>{
+    live.pending=false;
+    if(!live.on){
+      reviewActions.querySelector(".form-note")?.replaceChildren("We can’t check live tables. Send a request and wait for our reply before visiting.");
+    }
+    updatePlan();
+  });
 }
 bookingCalendar=window.setupCafeCalendar?.({
   calendar:document.getElementById("booking-calendar"),
   dateInput,
   isDateAvailable:(date,now)=>availableStartHours(date,now).length>0
 });
+// The phone and email fallback remains available if scripts are blocked or fail to initialise.
+form.hidden=false;
+document.getElementById("booking-help-offline")?.setAttribute("hidden","");
 
 })();

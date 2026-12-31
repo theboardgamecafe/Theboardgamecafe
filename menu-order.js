@@ -1,15 +1,27 @@
-// Shows "Order to your table" on the menu page while the café app is taking food and drink orders.
-// The button stays hidden if the app has ordering switched off or cannot be reached.
+// Match the current ordering session, including a kitchen paused during café hours.
 (() => {
   const link = document.getElementById('order-in-app');
+  const status = document.getElementById('order-hours');
   const api = ((link && link.dataset.orderApi) || '').trim().replace(/\/$/, '');
   if (!link || !api) return;
-  try {
-    fetch(api + '/api/config', {cache: 'no-store', headers: {Accept: 'application/json'}, signal: AbortSignal.timeout(8000)})
-      .then(response => (response.ok ? response.json() : null))
-      .then(config => {
-        if (config && config.features && config.features.ordering === true) link.hidden = false;
-      })
-      .catch(() => {});
-  } catch (error) { /* An older browser: the button simply stays hidden. */ }
+  let serial = 0;
+  async function refresh() {
+    const current = ++serial;
+    link.hidden = true;
+    if (status) status.hidden = true;
+    try {
+      const response = await fetch(api + '/api/ordering/menu', { cache:'no-store', headers:{Accept:'application/json'}, signal:AbortSignal.timeout(8000) });
+      if (!response.ok) return;
+      const menu = await response.json();
+      if (current !== serial || menu?.live !== true || menu.preview) return;
+      link.hidden = menu.open !== true;
+      if (status && menu.open === false) {
+        status.textContent = menu.closedMessage || 'Table ordering is paused.';
+        status.hidden = false;
+      }
+    } catch (_) { /* The full café menu remains available. */ }
+  }
+  refresh();
+  window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

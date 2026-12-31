@@ -5,6 +5,16 @@
   if(nav&&toggle) document.body.classList.add("navigation-ready");
   if(main&&!main.hasAttribute("tabindex")) main.setAttribute("tabindex","-1");
 
+  // Keep the game finder's party size when a player reads a game guide first.
+  const guidePlayers=new URLSearchParams(location.search).get("players");
+  if(/^[1-6]$/.test(guidePlayers)&&!document.getElementById("game-filters")){
+    main?.querySelectorAll('a[href^="booking.html?game="],a[href^="contact.html?type=group&game="],a[href="things-to-do-blackburn.html#choose-a-game"]').forEach(link=>{
+      const url=new URL(link.href);
+      url.searchParams.set("players",guidePlayers);
+      link.href=url.href;
+    });
+  }
+
   const video = document.querySelector("video[data-autoplay-in-view]");
   if (video && "IntersectionObserver" in window) {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
