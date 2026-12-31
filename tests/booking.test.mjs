@@ -221,6 +221,9 @@ for (const page of ['index.html', 'booking.html']) {
     assert.equal(f.element('booking-live-actions').hidden, false);
     await f.click('booking-pay-now');
     await f.click('duplicate-continue');
+    assert.equal(requests.length, 2, 'a second tap alone cannot confirm an extra table');
+    await f.click('duplicate-intent');
+    await f.click('duplicate-continue');
     assert.equal(requests.length, 3);
     assert.deepEqual(requests[2], { ...requests[0], additionalTableToken: 'test-acknowledgement' });
     assert.equal(f.element('booking-duplicate').hidden, true);

@@ -158,10 +158,11 @@
         <p id="booking-status" class="booking-status" role="status"></p>
         <section id="booking-duplicate" class="planner-panel" aria-labelledby="duplicate-title" aria-describedby="duplicate-info" tabindex="-1" hidden>
             <h3 id="duplicate-title">Do you need another table?</h3>
-            <p id="duplicate-info">You may already have a booking or an open checkout for this time. Check your other tab or confirmation email first. Continuing will reserve an extra table.</p>
+            <p id="duplicate-info">You may already have a booking or an open checkout for this time. Check your other tab or confirmation email first.</p>
+            <label class="extra-table-intent"><input id="duplicate-intent" type="checkbox" autocomplete="off">I need another table at this time</label>
             <div class="actions">
               <button id="duplicate-back" type="button" class="btn btn-dark">Go back</button>
-              <button id="duplicate-continue" type="button" class="btn btn-light">Book another table</button>
+              <button id="duplicate-continue" type="button" disabled class="btn btn-light">Book another table</button>
             </div>
           </section>
           <div id="booking-live-actions" hidden>

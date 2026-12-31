@@ -700,7 +700,10 @@ function dismissDuplicate(){
   duplicatePanel.hidden=true;
   liveActions.hidden=!reviewing||!live.on;
 }
-form.addEventListener('input',dismissDuplicate);
+// Separate consent from the payment button so a double tap cannot reserve an extra table.
+const duplicateIntent=document.getElementById('duplicate-intent');
+form.addEventListener('input',event=>{if(event.target!==duplicateIntent) dismissDuplicate()});
+duplicateIntent.addEventListener('change',()=>{continueDuplicate.disabled=!duplicateIntent.checked});
 window.addEventListener('pagehide',dismissDuplicate);
 document.getElementById('duplicate-back').addEventListener('click',()=>{
   const button=live.duplicate?.payment==='venue'?payLaterButton:payNowButton;
@@ -708,7 +711,7 @@ document.getElementById('duplicate-back').addEventListener('click',()=>{
   button.focus();
 });
 continueDuplicate.addEventListener('click',()=>{
-  if(live.duplicate) void submitLive(live.duplicate.payment,live.duplicate);
+  if(live.duplicate&&duplicateIntent.checked) void submitLive(live.duplicate.payment,live.duplicate);
 });
 async function submitLive(payment,approval=null){
   if(live.duplicate&&!approval){duplicatePanel.focus();return}
@@ -754,6 +757,8 @@ async function submitLive(payment,approval=null){
     location.href=new URL(booking.checkoutUrl,apiBase+"/").href;
   }catch(error){
     if(error.additionalTableToken&&reviewing){
+      duplicateIntent.checked=false;
+      continueDuplicate.disabled=true;
       live.duplicate={payment,token:error.additionalTableToken,key};
       statusEl.textContent='';
       continueDuplicate.textContent=payment==='venue'

@@ -695,3 +695,7 @@
 #booking-duplicate p { font-size: 15px; line-height: 1.5; color: inherit; }
 #booking-duplicate .actions { margin-top: 12px; display: grid; gap: 10px; }
 #book #booking-duplicate .btn { white-space: normal; height: auto; min-height: 48px; max-width: 100%; }
+
+#booking-duplicate .extra-table-intent { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-block: 8px; cursor: pointer; color: #30233a; font-weight: 600; line-height: 1.4; font-size: 15px; }
+#booking-duplicate #duplicate-intent { flex: 0 0 22px; width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; margin: 0; appearance: auto; accent-color: #30233a; }
+#booking-duplicate #duplicate-continue:disabled { opacity: .6; cursor: default; }
