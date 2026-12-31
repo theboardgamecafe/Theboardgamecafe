@@ -229,7 +229,7 @@
 
 .catalogue-hero .delivery-options { color:#ffe3a9; }
 .catalogue-hero .delivery-options summary { min-height:44px; padding:12px 0; cursor:pointer; font-size:14px; font-weight:600; }
-.catalogue-hero #order-hours { color:#f5d78c; font-size:14px; margin:12px 0 0; line-height:1.5; }
+.catalogue-hero #order-hours { flex:1 1 145px; color:#f5d78c; font-size:14px; margin:0; line-height:1.5; }
 .catalogue-hero .menu-hero-grid .actions .btn {text-transform:none;letter-spacing:0;font-size:14px;}
 .catalogue-hero .delivery-options .actions { margin-top:0; }
 .catalogue-hero .small-print-terms { font-size:13px; }
@@ -237,6 +237,8 @@
 /* Open with the café's own dessert spread and a short route to the menu. */
 .menu-page .breadcrumb-wrap { display:none; }
 .menu-page .catalogue-hero { position:relative; isolation:isolate; background:#25192f; padding:clamp(24px,3.5vw,54px) 0; }
+/* Show the menu links immediately even while deferred scripts are loading. */
+html:not(.mo-intro) .menu-page .catalogue-hero :is(h1, h1 ~ *, .eyebrow) { animation:none; }
 .catalogue-hero .menu-hero-grid { display:block; }
 .catalogue-hero .menu-hero-grid > img {
   position:absolute; z-index:-2; border:0; right:0; top:0; width:62%; height:100%; max-height:none;
@@ -249,7 +251,7 @@
 .catalogue-hero .menu-hero-grid > div { max-width:58%; }
 .catalogue-hero .menu-hero-grid h1 { font-size:clamp(2rem,5vw,4.5rem); line-height:1.12; margin:9px 0 0; }
 .catalogue-hero .menu-hero-grid em { color:#f4ce76; }
-.catalogue-hero .menu-hero-grid .actions { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; }
+.catalogue-hero .menu-hero-grid .actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:14px 0 0; }
 .catalogue-hero .menu-hero-grid .actions .btn { width:auto; min-height:44px; padding:10px 18px; }
 .catalogue-hero .menu-hero-grid .actions:has(#order-in-app:not([hidden])) a:first-child { background:#34283f; color:#fff; border:1px solid #f4ce76; }
 .catalogue-hero .delivery-options p,
@@ -261,6 +263,9 @@
 .catalogue-hero .delivery-options[open] summary::after { content:'−'; }
 .catalogue-hero .delivery-options[open] { padding-bottom:14px; }
 .menu-page .catalogue { padding-top:clamp(16px,2vw,30px); }
+#catalogue-fallback { max-width:760px; margin-bottom:16px; padding-block:6px; }
+#catalogue-fallback summary { min-height:48px; padding:10px 14px; border:1px solid #a188aa; border-radius:12px; background:#fffdf9; color:#2c2038; cursor:pointer; font-weight:600; }
+#catalogue-fallback .catalogue-jump-links { margin:12px 0; }
 .catalogue-tools { position:sticky; top:calc(76px + env(safe-area-inset-top)); z-index:4; padding-block:6px; background:var(--cafe-cream,#f2eadf); border-radius:10px; display:grid; gap:10px; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); max-width:760px; margin-bottom:16px; }
 .catalogue-tools input::placeholder { color:#655c6b; opacity:1; }
 .catalogue-tools input, .catalogue-tools select, #catalogue-reset {
@@ -296,6 +301,7 @@
   .catalogue-hero .menu-hero-grid .eyebrow { font-size:10px; letter-spacing:.1em; }
   .catalogue-hero .menu-hero-grid .actions .btn { font-size:13px; padding:9px 12px; }
   .catalogue-hero .menu-hero-grid #order-hours { text-wrap:balance; font-size:13px; font-weight:600; color:#fff1c1; }
+  #catalogue-fallback { margin-bottom:12px; }
   .catalogue-tools { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:8px; margin-bottom:12px; }
   .catalogue-tools input,.catalogue-tools select { padding-inline:9px; font-size:16px; }
   .catalogue .catalogue-items .catalogue-item:has(.catalogue-options[open]) {grid-column:1/-1;}

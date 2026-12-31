@@ -589,13 +589,13 @@
 }
 .booking-days strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .booking-date-entry {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  grid-template-columns: max-content minmax(0,1fr);
   gap: 10px;
 }
 #book .booking-date-entry label { color: #594e60; font-weight: 500; }
-#book .booking-date-entry #booking-date { min-width: 0; height: 46px; }
+#book .booking-date-entry #booking-date { flex: 1 0 min(12em, 100%); min-width: 0; max-width: 100%; height: 46px; }
 #book .booking-planner :is(select,input,textarea) { scroll-margin-block: 104px; border-radius: 10px; }
 #book .booking-planner select:disabled { color: #665c6c; background-color: #f6f3ef; opacity: 1; }
 @media (hover:hover) {
@@ -680,10 +680,22 @@
 @media (max-width: 369px) {
   .booking-activities svg { display: none; }
   .booking-activities button { justify-content: center; text-align: center; }
+  .booking-days { grid-template-columns: minmax(60px, 1fr) repeat(4, minmax(44px, 1fr)); }
   .booking-days button { font-size: 11px; }
   .booking-date-entry { gap: 6px; }
   #book .booking-date-entry label { font-size: 13px; }
 }
-@media (max-width: 308px) {
-  .booking-activities, .booking-date-entry { grid-template-columns: minmax(0,1fr); }
+@media (max-width: 319px) {
+  .booking-activities { grid-template-columns: minmax(0,1fr); }
+  .booking-days { grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
 }
+
+#booking-duplicate { padding: 16px; background: #fff3d9; color: #30233a; border: 1px solid #b69759; border-radius: 12px; scroll-margin-block: 100px; }
+#booking-duplicate h3 { font-size: 1.2rem; margin-bottom: 8px; }
+#booking-duplicate p { font-size: 15px; line-height: 1.5; color: inherit; }
+#booking-duplicate .actions { margin-top: 12px; display: grid; gap: 10px; }
+#book #booking-duplicate .btn { white-space: normal; height: auto; min-height: 48px; max-width: 100%; }
+
+#booking-duplicate .extra-table-intent { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-block: 8px; cursor: pointer; color: #30233a; font-weight: 600; line-height: 1.4; font-size: 15px; }
+#booking-duplicate #duplicate-intent { flex: 0 0 22px; width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; margin: 0; appearance: auto; accent-color: #30233a; }
+#booking-duplicate #duplicate-continue:disabled { opacity: .6; cursor: default; }

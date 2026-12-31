@@ -62,6 +62,9 @@
     bottom: calc(63px + env(safe-area-inset-bottom, 0px));
   }
   .mobile-toggle { font-size: 13px; border-color: #d6b45d77; color: #e1bf67; }
+  .cafe-site-header > .wrap > nav { gap: 8px; }
+  .cafe-site-header .mobile-toggle { flex: none; }
+  .cafe-site-header .brand-name { font-size: clamp(16px, 5.25vw, 20px); }
   .hero-premium { min-height: 0; }
   .hero-premium-content { padding-top: 42px; padding-bottom: 42px; }
   .hero-premium h1 { font-size: clamp(42px, 9vw, 62px); line-height: 1.07; }
@@ -78,6 +81,9 @@
   .booking-section .booking-marketing > h2 { font-size: 34px; }
   .booking-section .booking-grid { gap: 22px; }
 }
+
+/* Contain the entrance photo while its reveal scales from 106% to full size. */
+section:has(> .about-split) { overflow-x: clip; }
 
 @media (max-width: 600px) {
   section { padding: 38px 0; }
@@ -247,3 +253,17 @@
  html {scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom,0px));}
  body:has(:is(input:not([type=radio],[type=checkbox]),textarea):focus) .mobile-app-nav {display:none;}
 }
+
+#offline-help {
+  position: fixed; z-index: 9999; inset: auto 12px calc(82px + env(safe-area-inset-bottom));
+  max-width: 32rem; margin-inline: auto; background: #fffaf2; color: #30233a;
+  border: 1px solid #977749; border-radius: 14px; padding: 16px; box-shadow: 0 8px 36px #22142b38;
+  display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; max-height: 60dvh; overflow: auto;
+}
+#offline-help p { width: 100%; margin: 0; color: inherit; font-size: 1rem; line-height: 1.45; }
+#offline-help a, #offline-help button {
+  display: inline-flex; align-items: center; min-height: 44px; font: inherit; font-weight: 600; color: inherit;
+  background: none; cursor: pointer; text-decoration: underline; border: 0; padding: 0;
+}
+#offline-help button:first-of-type { background: #30233a; color: #fffaf2; border-radius: 8px; text-decoration: none; padding-inline: 12px; }
+@media(min-width: 920px) { #offline-help { bottom: 24px; } }

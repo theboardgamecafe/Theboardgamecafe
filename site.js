@@ -178,3 +178,58 @@
   document.addEventListener('visibilitychange', refreshHours);
   setInterval(refreshHours, 60000);
 })();
+
+// Keep the loaded page available when a booking link would otherwise lead to a browser error.
+(() => {
+  let notice, destination, trigger;
+  const close = () => {
+    if (!notice) return;
+    notice.remove();
+    notice = null;
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    destination = trigger = null;
+  };
+  const sync = () => {
+    if (!notice) return;
+    notice.querySelector('p').textContent = navigator.onLine === false
+      ? 'You’re offline. Reconnect to book a table or call the café.'
+      : 'You’re back online. You can continue to booking.';
+    notice.querySelector('button').textContent = navigator.onLine === false ? 'Try again' : 'Continue to booking';
+  };
+  document.addEventListener('click', event => {
+    if (navigator.onLine !== false || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const target = new URL(link.href, location.href);
+    const visit = target.origin === location.origin &&
+      (target.pathname === '/booking.html' || ['#book', '#booking-form'].includes(target.hash));
+    const app = target.origin === 'https://app.theboardgamecafe.co.uk' &&
+      (target.hash === '#reserve' || target.pathname === '/booking');
+    if (!visit && !app) return;
+    event.preventDefault();
+    trigger = link;
+    destination = target.href;
+    if (!notice) {
+      notice = document.createElement('aside');
+      notice.id = 'offline-help';
+      notice.tabIndex = -1;
+      notice.setAttribute('aria-labelledby', 'offline-message');
+      notice.innerHTML = '<p role="status" id="offline-message"></p><a href="tel:+447768489048">Call 07768 489048</a><button type="button">Try again</button><button type="button">Close</button>';
+      notice.querySelector('button').addEventListener('click', () => {
+        if (navigator.onLine === false) { sync(); notice.focus(); return; }
+        const url = destination;
+        close();
+        location.assign(url);
+      });
+      notice.lastElementChild.addEventListener('click', close);
+      document.body.append(notice);
+    }
+    sync();
+    notice.focus({ preventScroll: true });
+  }, true);
+  document.addEventListener('keydown', event => { if (notice && event.key === 'Escape') close(); });
+  window.addEventListener('online', sync);
+  window.addEventListener('offline', sync);
+  window.addEventListener('pagehide', close);
+})();

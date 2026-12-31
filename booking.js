@@ -93,7 +93,10 @@ async function liveFetch(path,body){
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data){
     const error=new Error(typeof data?.error==="string"&&data.error.length<280?data.error:"Something went wrong. Please try again.");
-    error.status=response.status;
+    error.status = response.status;
+    if (response.status === 409 && data?.code === 'matching_booking' && typeof data.additionalTableToken === 'string') {
+      error.additionalTableToken = data.additionalTableToken;
+    }
     throw error;
   }
   return data;
@@ -302,8 +305,9 @@ function updatePlan(){
   visitDetails.hidden=reviewing||(groupVisit&&!live.on);
   contactDetails.hidden=!reviewing;
   contactDetails.disabled=!reviewing;
+  if(!reviewing) dismissDuplicate();
   requestActions.hidden=!reviewing||live.on;
-  liveActions.hidden=!reviewing||!live.on;
+  liveActions.hidden=!reviewing||!live.on||Boolean(live.duplicate);
   reviewActions.hidden=reviewing||groupVisit;
   editActions.hidden=!reviewing;
   reviewButton.disabled=busy||live.pending;
@@ -688,7 +692,29 @@ function showConfirmation(booking){
   panel.hidden=false;
   panel.focus();
 }
-async function submitLive(payment){
+const duplicatePanel=document.getElementById('booking-duplicate');
+const continueDuplicate=document.getElementById('duplicate-continue');
+function dismissDuplicate(){
+  if(!live.duplicate) return;
+  live.duplicate=null;
+  duplicatePanel.hidden=true;
+  liveActions.hidden=!reviewing||!live.on;
+}
+// Separate consent from the payment button so a double tap cannot reserve an extra table.
+const duplicateIntent=document.getElementById('duplicate-intent');
+form.addEventListener('input',event=>{if(event.target!==duplicateIntent) dismissDuplicate()});
+duplicateIntent.addEventListener('change',()=>{continueDuplicate.disabled=!duplicateIntent.checked});
+window.addEventListener('pagehide',dismissDuplicate);
+document.getElementById('duplicate-back').addEventListener('click',()=>{
+  const button=live.duplicate?.payment==='venue'?payLaterButton:payNowButton;
+  dismissDuplicate();
+  button.focus();
+});
+continueDuplicate.addEventListener('click',()=>{
+  if(live.duplicate&&duplicateIntent.checked) void submitLive(live.duplicate.payment,live.duplicate);
+});
+async function submitLive(payment,approval=null){
+  if(live.duplicate&&!approval){duplicatePanel.focus();return}
   if(live.busy||hpInput?.value||Date.now()-formStarted<800) return;
   const slot=liveSlot(),quote=liveQuote();
   if(!slot||!quote){reviewing=false;updatePlan();return}
@@ -712,11 +738,14 @@ async function submitLive(payment){
   if(payment==="venue") body.payment="venue";
   const fingerprint=JSON.stringify(body);
   if(live.key?.fingerprint!==fingerprint) live.key={fingerprint,value:crypto.randomUUID()};
+  const key=live.key.value;
+  dismissDuplicate();
+  if(approval&&approval.key!==key){statusEl.textContent='Your visit has changed. Review the details before continuing.';return}
   live.busy=true;
   statusEl.textContent=payment==="venue"?"Booking your table…":"Taking you to payment…";
   updatePlan();
   try{
-    const {booking}=await liveFetch("/api/bookings",{...body,idempotencyKey:live.key.value});
+    const {booking}=await liveFetch("/api/bookings",{...body,idempotencyKey:key,additionalTableToken:approval?.token});
     if(payment==="venue"){
       if(booking.status!=="confirmed") throw new Error("We couldn’t confirm that table. Please try again.");
       try{window.dispatchEvent(new CustomEvent("site:conversion",{detail:{form:"booking"}}));}catch(_){}
@@ -727,6 +756,19 @@ async function submitLive(payment){
     if(!booking.checkoutUrl) throw new Error("Online payment isn’t available just now. You can book and pay at the café instead.");
     location.href=new URL(booking.checkoutUrl,apiBase+"/").href;
   }catch(error){
+    if(error.additionalTableToken&&reviewing){
+      duplicateIntent.checked=false;
+      continueDuplicate.disabled=true;
+      live.duplicate={payment,token:error.additionalTableToken,key};
+      statusEl.textContent='';
+      continueDuplicate.textContent=payment==='venue'
+        ? 'Extra table · pay '+pounds.format(quote.base/100)+' at café'
+        : 'Extra table · pay '+pounds.format(quote.amount/100)+' now';
+      liveActions.hidden=true;
+      duplicatePanel.hidden=false;
+      duplicatePanel.focus();
+      return;
+    }
     statusEl.textContent=error.status===429?"Too many attempts. Please wait a moment and try again.":error.message;
     if(error.status===409&&/time is no longer available|arrival is too soon/i.test(error.message)){
       // A timing conflict needs a fresh quote. Other 409s may concern an existing payment.
